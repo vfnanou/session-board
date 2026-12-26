@@ -6,7 +6,7 @@ A read-only Mira plugin page: one board of your sessions — what is running, wh
 
 1. **Install** — In Mira: Plugins › Mira plugins › Add your own › Add from Git, paste `vfnanou/session-board`. (Or install from the local folder after `mirasim-publish plugin pack`.)
 2. **Open** — Press ⌘K / Ctrl+K and pick "Session Board" (会话看板), or right bar › Apps › plugin pages, and pin it to the bar.
-3. **Use** — Read the four counters, filter by agent or status, click any row to open that session. The right bar shows `Run N · Unread M`.
+3. **Use** — Read the four counters (click one to filter by it), filter by agent or status (remembered next time), click any row to open that session. The right bar shows `Run N · Unread M`.
 
 ## Permissions
 

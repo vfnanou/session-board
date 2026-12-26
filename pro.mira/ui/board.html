@@ -5,50 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>会话看板</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root {
+    color-scheme: light dark;
+    /* Fallbacks in case the host does not inject theme tokens. */
+    --sb-bg: var(--background, Canvas);
+    --sb-fg: var(--foreground, CanvasText);
+    --sb-card: var(--card, Canvas);
+    --sb-border: var(--border, color-mix(in srgb, CanvasText 18%, transparent));
+    --sb-muted: var(--muted-foreground, color-mix(in srgb, CanvasText 60%, transparent));
+    --sb-hover: var(--muted, color-mix(in srgb, CanvasText 8%, transparent));
+    --sb-accent: var(--primary, #2563eb);
+    --sb-run: #16a34a; --sb-wait: #d97706; --sb-err: #dc2626;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 14px 16px 24px; background: var(--background); color: var(--foreground); font: 13px/1.5 var(--font-sans, system-ui, sans-serif); }
+  body { margin: 0; padding: 14px 16px 24px; background: var(--sb-bg); color: var(--sb-fg); font: 13px/1.5 var(--font-sans, system-ui, sans-serif); }
   header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   h1 { font-size: 15px; margin: 0; font-weight: 600; }
   .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 12px; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-foreground); }
-  .dot.running { background: #16a34a; }
-  .dot.waiting { background: #d97706; }
-  .dot.error { background: #dc2626; }
-  .dot.idle { background: var(--muted-foreground); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--sb-border); border-radius: 999px; background: var(--sb-card); font-size: 12px; color: inherit; cursor: pointer; }
+  .pill[aria-pressed="true"] { border-color: var(--sb-accent); }
+  .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sb-muted); }
+  .dot.running { background: var(--sb-run); }
+  .dot.waiting { background: var(--sb-wait); }
+  .dot.error { background: var(--sb-err); }
+  .dot.unread { background: var(--sb-accent); }
   .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  select, button { font: inherit; color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; }
+  select, button { font: inherit; color: var(--sb-fg); background: var(--sb-card); border: 1px solid var(--sb-border); border-radius: 8px; padding: 5px 9px; }
   button { cursor: pointer; }
-  button:hover { background: var(--muted, rgba(128,128,128,.12)); }
+  button:hover, .pill:hover { background: var(--sb-hover); }
+  button:disabled { opacity: .6; cursor: default; }
   .list { display: flex; flex-direction: column; gap: 6px; }
-  .row { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; text-align: left; width: 100%; }
-  .row:hover { border-color: var(--primary); }
-  .row:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-  .title { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .meta { color: var(--muted-foreground); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted-foreground); }
-  .tag.unread { border-color: var(--primary); color: var(--primary); }
-  .tag.running { border-color: #16a34a; color: #16a34a; }
-  .tag.waiting { border-color: #d97706; color: #d97706; }
-  .tag.error { border-color: #dc2626; color: #dc2626; }
-  .empty { color: var(--muted-foreground); padding: 24px 4px; text-align: center; }
-  .err { color: #dc2626; padding: 12px; border: 1px solid #dc2626; border-radius: 10px; margin-bottom: 10px; }
-  .hint { color: var(--muted-foreground); font-size: 12px; margin-top: 12px; }
-  @media (max-width: 520px) { body { padding: 10px; } .summary { margin-left: 0; } .row { grid-template-columns: 10px minmax(0,1fr); } .tag { grid-column: 2; justify-self: start; } }
+  .row { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--sb-border); border-radius: 10px; background: var(--sb-card); text-align: left; width: 100%; }
+  .row:hover { border-color: var(--sb-accent); background: var(--sb-card); }
+  .row:focus-visible, .pill:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: 1px; }
+  .body { min-width: 0; display: block; }
+  .title, .meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title { font-weight: 550; }
+  .meta { color: var(--sb-muted); font-size: 12px; }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--sb-border); color: var(--sb-muted); white-space: nowrap; }
+  .tag.unread { border-color: var(--sb-accent); color: var(--sb-accent); }
+  .tag.running { border-color: var(--sb-run); color: var(--sb-run); }
+  .tag.waiting { border-color: var(--sb-wait); color: var(--sb-wait); }
+  .tag.error { border-color: var(--sb-err); color: var(--sb-err); }
+  .empty { color: var(--sb-muted); padding: 24px 4px; text-align: center; }
+  .err { color: var(--sb-err); padding: 12px; border: 1px solid var(--sb-err); border-radius: 10px; margin-bottom: 10px; }
+  .hint { color: var(--sb-muted); font-size: 12px; margin-top: 12px; }
+  .meta-inline { color: var(--sb-muted); font-size: 12px; }
+  @media (max-width: 520px) { body { padding: 10px; } .summary { margin-left: 0; } .row { grid-template-columns: 10px minmax(0,1fr); } .tags { grid-column: 2; justify-content: flex-start; } }
+  @media (prefers-reduced-motion: no-preference) { .row { transition: border-color .12s; } }
 </style>
 </head>
 <body>
 <header>
   <h1 id="title">会话看板</h1>
-  <div class="summary">
-    <span class="pill"><span class="dot running"></span>运行中 <b id="n-run">0</b></span>
-    <span class="pill"><span class="dot waiting"></span>等待中 <b id="n-wait">0</b></span>
-    <span class="pill"><span class="dot error"></span>出错 <b id="n-err">0</b></span>
-    <span class="pill"><span class="dot"></span>未读 <b id="n-unread">0</b></span>
+  <div class="summary" role="group" aria-label="状态计数">
+    <button type="button" class="pill" data-status="running" aria-pressed="false"><span class="dot running"></span><span data-i18n="running">运行中</span> <b id="n-run">0</b></button>
+    <button type="button" class="pill" data-status="waiting" aria-pressed="false"><span class="dot waiting"></span><span data-i18n="waiting">等待中</span> <b id="n-wait">0</b></button>
+    <button type="button" class="pill" data-status="error" aria-pressed="false"><span class="dot error"></span><span data-i18n="error">出错</span> <b id="n-err">0</b></button>
+    <button type="button" class="pill" data-status="unread" aria-pressed="false"><span class="dot unread"></span><span data-i18n="unread">未读</span> <b id="n-unread">0</b></button>
   </div>
 </header>
-<div id="err" class="err" hidden></div>
+<div id="err" class="err" role="alert" hidden></div>
 <div class="toolbar">
   <select id="filter-agent" aria-label="按智能体筛选"><option value="">全部智能体</option></select>
   <select id="filter-status" aria-label="按状态筛选">
@@ -57,171 +75,284 @@
     <option value="waiting">等待中</option>
     <option value="error">出错</option>
     <option value="idle">空闲</option>
+    <option value="unread">未读</option>
   </select>
   <button id="refresh" type="button">刷新</button>
-  <span id="updated" class="meta"></span>
+  <span id="updated" class="meta-inline" aria-live="polite"></span>
 </div>
 <div id="list" class="list"></div>
-<p class="hint">只读摘要：标题、智能体、状态、文件夹名和是否未读；不含对话内容。点击任意一行打开该会话。</p>
+<p class="hint" id="hint">只读摘要：标题、智能体、状态、文件夹名和是否未读；不含对话内容。点击任意一行打开该会话。</p>
 <script>
 (function () {
   'use strict';
-  var state = { sessions: [], agent: '', status: '', updatedAt: 0, err: null };
-  var els = {
-    title: document.getElementById('title'),
-    list: document.getElementById('list'),
-    nRun: document.getElementById('n-run'),
-    nWait: document.getElementById('n-wait'),
-    nErr: document.getElementById('n-err'),
-    nUnread: document.getElementById('n-unread'),
-    filterAgent: document.getElementById('filter-agent'),
-    filterStatus: document.getElementById('filter-status'),
-    refresh: document.getElementById('refresh'),
-    updated: document.getElementById('updated'),
-    err: document.getElementById('err')
+  var api = (typeof space !== 'undefined' && space) || window.space || {};
+  var POLL_MS = 15000;
+  var DEBOUNCE_MS = 300;
+  var RANK = { running: 0, waiting: 1, error: 2, idle: 3 };
+  var I18N = {
+    zh: {
+      board: '会话看板', running: '运行中', waiting: '等待中', error: '出错', idle: '空闲', unread: '未读',
+      allAgents: '全部智能体', allStatus: '全部状态', refresh: '刷新', refreshing: '刷新中…',
+      untitled: '未命名会话', none: '没有符合条件的会话。', loading: '正在读取会话…',
+      readFail: '读取会话失败：', noApi: '当前 Mira 版本不支持读取会话列表（需要 >=0.0.931）。',
+      hint: '只读摘要：标题、智能体、状态、文件夹名和是否未读；不含对话内容。点击任意一行打开该会话。',
+      byAgent: '按智能体筛选', byStatus: '按状态筛选', counts: '状态计数',
+      justNow: '刚刚', minAgo: ' 分钟前', hAgo: ' 小时前', updated: '更新于 ',
+      act: { thinking: '思考', files: '读写文件', command: '执行命令', search: '搜索', web: '网页', tool: '工具', agents: '子智能体', other: '其他' }
+    },
+    en: {
+      board: 'Session Board', running: 'Running', waiting: 'Waiting', error: 'Error', idle: 'Idle', unread: 'Unread',
+      allAgents: 'All agents', allStatus: 'All statuses', refresh: 'Refresh', refreshing: 'Refreshing…',
+      untitled: 'Untitled session', none: 'No sessions match.', loading: 'Loading sessions…',
+      readFail: 'Could not read sessions: ', noApi: 'This Mira version cannot list sessions (needs >=0.0.931).',
+      hint: 'Read-only summary: title, agent, status, folder name and unread; no conversation content. Click a row to open that session.',
+      byAgent: 'Filter by agent', byStatus: 'Filter by status', counts: 'Status counts',
+      justNow: 'just now', minAgo: 'm ago', hAgo: 'h ago', updated: 'Updated ',
+      act: { thinking: 'Thinking', files: 'Files', command: 'Command', search: 'Search', web: 'Web', tool: 'Tool', agents: 'Sub-agents', other: 'Other' }
+    }
   };
-  var STATUS_LABEL = { running: '运行中', waiting: '等待中', error: '出错', idle: '空闲' };
-  var ACT_LABEL = { thinking: '思考', files: '读写文件', command: '执行命令', search: '搜索', web: '网页', tool: '工具', agents: '子智能体', other: '其他' };
-  var ZH = true;
 
-  function t(zh, en) { return ZH ? zh : en; }
+  var state = { sessions: [], agent: '', status: '', updatedAt: 0, loaded: false };
+  var L = I18N.zh, LOCALE = 'zh-CN';
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    title: $('title'), list: $('list'), err: $('err'), hint: $('hint'), updated: $('updated'), refresh: $('refresh'),
+    nRun: $('n-run'), nWait: $('n-wait'), nErr: $('n-err'), nUnread: $('n-unread'),
+    filterAgent: $('filter-agent'), filterStatus: $('filter-status'),
+    summary: document.querySelector('.summary'), pills: document.querySelectorAll('.pill')
+  };
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
 
   function applyLocale() {
-    var loc = (space.ui && space.ui.locale && space.ui.locale()) || navigator.language || 'zh-CN';
-    ZH = String(loc).toLowerCase().indexOf('zh') === 0;
-    els.title.textContent = t('会话看板', 'Session Board');
-    els.filterAgent.options[0].textContent = t('全部智能体', 'All agents');
-    els.filterStatus.options[0].textContent = t('全部状态', 'All statuses');
-    els.filterStatus.options[1].textContent = t('运行中', 'Running');
-    els.filterStatus.options[2].textContent = t('等待中', 'Waiting');
-    els.filterStatus.options[3].textContent = t('出错', 'Error');
-    els.filterStatus.options[4].textContent = t('空闲', 'Idle');
-    els.refresh.textContent = t('刷新', 'Refresh');
+    var loc = (api.ui && typeof api.ui.locale === 'function' && api.ui.locale()) || navigator.language || 'zh-CN';
+    var zh = String(loc).toLowerCase().indexOf('zh') === 0;
+    L = zh ? I18N.zh : I18N.en;
+    LOCALE = zh ? 'zh-CN' : 'en-US';
+    document.documentElement.lang = LOCALE;
+    document.title = L.board;
+    els.title.textContent = L.board;
+    els.hint.textContent = L.hint;
+    els.filterAgent.setAttribute('aria-label', L.byAgent);
+    els.filterStatus.setAttribute('aria-label', L.byStatus);
+    els.summary.setAttribute('aria-label', L.counts);
+    els.filterAgent.options[0].textContent = L.allAgents;
+    var so = els.filterStatus.options;
+    so[0].textContent = L.allStatus;
+    for (var i = 1; i < so.length; i++) so[i].textContent = L[so[i].value];
+    var spans = document.querySelectorAll('[data-i18n]');
+    for (var j = 0; j < spans.length; j++) spans[j].textContent = L[spans[j].getAttribute('data-i18n')];
+    els.refresh.textContent = busy ? L.refreshing : L.refresh;
+    render();
   }
 
   function setError(message) {
-    state.err = message || null;
-    if (message) { els.err.hidden = false; els.err.textContent = message; }
-    else { els.err.hidden = true; els.err.textContent = ''; }
+    els.err.hidden = !message;
+    els.err.textContent = message || '';
   }
 
   function countStatus(s) {
     var c = { running: 0, waiting: 0, error: 0, idle: 0, unread: 0 };
     for (var i = 0; i < s.length; i++) {
-      var x = s[i];
-      if (c[x.status] != null) c[x.status]++;
-      if (x.unread) c.unread++;
+      if (c[s[i].status] != null) c[s[i].status]++;
+      if (s[i].unread) c.unread++;
     }
     return c;
   }
 
   function fmtTime(ms) {
     if (!ms) return '';
-    var d = new Date(ms);
-    var now = Date.now();
-    var diff = Math.max(0, Math.round((now - ms) / 60000));
-    if (diff < 1) return t('刚刚', 'just now');
-    if (diff < 60) return t(diff + ' 分钟前', diff + 'm ago');
-    if (diff < 1440) return t(Math.round(diff / 60) + ' 小时前', Math.round(diff / 60) + 'h ago');
-    return d.toLocaleDateString(ZH ? 'zh-CN' : 'en-US', { month: 'numeric', day: 'numeric' });
+    var diff = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    if (diff < 1) return L.justNow;
+    if (diff < 60) return diff + L.minAgo;
+    if (diff < 1440) return Math.round(diff / 60) + L.hAgo;
+    return new Date(ms).toLocaleDateString(LOCALE, { month: 'numeric', day: 'numeric' });
+  }
+
+  function matches(x) {
+    if (state.agent && x.agent !== state.agent) return false;
+    if (state.status === 'unread') return !!x.unread;
+    if (state.status && (x.status || 'idle') !== state.status) return false;
+    return true;
+  }
+
+  var lastStatus = null;
+  function pushStatusLine(c) {
+    if (!(api.ui && typeof api.ui.status === 'function')) return;
+    var shortText = (L === I18N.zh ? '运行 ' : 'Run ') + c.running + ' · ' + (L === I18N.zh ? '未读 ' : 'Unread ') + c.unread;
+    var longText = L.running + ' ' + c.running + ' · ' + L.waiting + ' ' + c.waiting + ' · ' + L.unread + ' ' + c.unread;
+    var key = shortText + '|' + longText;
+    if (key === lastStatus) return;
+    lastStatus = key;
+    try { Promise.resolve(api.ui.status(shortText, longText)).catch(function () {}); } catch (e) {}
   }
 
   function render() {
-    var s = state.sessions.slice();
-    if (state.agent) s = s.filter(function (x) { return x.agent === state.agent; });
-    if (state.status) s = s.filter(function (x) { return x.status === state.status; });
-    s.sort(function (a, b) {
-      var rank = { running: 0, waiting: 1, error: 2, idle: 3 };
-      var ra = rank[a.status] == null ? 9 : rank[a.status];
-      var rb = rank[b.status] == null ? 9 : rank[b.status];
-      if (ra !== rb) return ra - rb;
-      return (b.updatedAt || 0) - (a.updatedAt || 0);
-    });
-
-    var all = countStatus(state.sessions);
-    els.nRun.textContent = String(all.running);
-    els.nWait.textContent = String(all.waiting);
-    els.nErr.textContent = String(all.error);
-    els.nUnread.textContent = String(all.unread);
-
-    if (space.ui && space.ui.status) {
-      space.ui.status(t('运行 ' + all.running + ' · 未读 ' + all.unread, 'Run ' + all.running + ' · Unread ' + all.unread),
-        t('运行中 ' + all.running + ' · 等待中 ' + all.waiting + ' · 未读 ' + all.unread,
-          'Running ' + all.running + ' · Waiting ' + all.waiting + ' · Unread ' + all.unread));
+    var c = countStatus(state.sessions);
+    els.nRun.textContent = c.running;
+    els.nWait.textContent = c.waiting;
+    els.nErr.textContent = c.error;
+    els.nUnread.textContent = c.unread;
+    for (var p = 0; p < els.pills.length; p++) {
+      els.pills[p].setAttribute('aria-pressed', String(els.pills[p].getAttribute('data-status') === state.status));
     }
+    if (state.loaded) pushStatusLine(c);
 
     if (state.updatedAt) {
-      els.updated.textContent = t('更新于 ' + new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), 'Updated ' + new Date(state.updatedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
+      els.updated.textContent = L.updated + new Date(state.updatedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
     }
+
+    if (!state.loaded) { els.list.innerHTML = '<div class="empty">' + esc(L.loading) + '</div>'; return; }
+
+    var s = state.sessions.filter(matches).sort(function (a, b) {
+      var ra = RANK[a.status] == null ? 9 : RANK[a.status];
+      var rb = RANK[b.status] == null ? 9 : RANK[b.status];
+      if (ra !== rb) return ra - rb;
+      if (!!b.unread !== !!a.unread) return b.unread ? 1 : -1;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
 
     var html = '';
     for (var i = 0; i < s.length; i++) {
       var x = s[i];
-      var status = x.status || 'idle';
-      var tag = '<span class="tag ' + status + '">' + (STATUS_LABEL[status] || status) + '</span>';
-      if (x.unread) tag += '<span class="tag unread">' + t('未读', 'Unread') + '</span>';
-      if (x.activity) tag += '<span class="tag">' + (ACT_LABEL[x.activity] || x.activity) + '</span>';
-      var meta = [x.agent, x.folder, x.assistant && x.assistant.name ? x.assistant.name : '', fmtTime(x.updatedAt)].filter(Boolean).join(' · ');
-      html += '<button type="button" class="row" data-key="' + esc(x.key) + '">' +
+      var status = RANK[x.status] != null ? x.status : 'idle';
+      var label = L[x.status] || x.status || L.idle;
+      var tags = '<span class="tag ' + status + '">' + esc(label) + '</span>';
+      if (x.unread) tags += '<span class="tag unread">' + esc(L.unread) + '</span>';
+      if (x.activity && status === 'running') tags += '<span class="tag">' + esc(L.act[x.activity] || x.activity) + '</span>';
+      var meta = [x.agent, x.folder, x.assistant && x.assistant.name, fmtTime(x.updatedAt)].filter(Boolean).join(' · ');
+      var title = x.title || L.untitled;
+      html += '<button type="button" class="row" data-key="' + esc(x.key) + '" title="' + esc(title) + '">' +
         '<span class="dot ' + status + '"></span>' +
-        '<span style="min-width:0"><span class="title">' + esc(x.title || t('未命名会话', 'Untitled session')) + '</span><br><span class="meta">' + esc(meta) + '</span></span>' +
-        '<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + tag + '</span>' +
-        '</button>';
+        '<span class="body"><span class="title">' + esc(title) + '</span><span class="meta">' + esc(meta) + '</span></span>' +
+        '<span class="tags">' + tags + '</span></button>';
     }
-    if (!html) html = '<div class="empty">' + t('没有符合条件的会话。', 'No sessions match.') + '</div>';
-    els.list.innerHTML = html;
-  }
-
-  function esc(v) {
-    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    els.list.innerHTML = html || '<div class="empty">' + esc(L.none) + '</div>';
   }
 
   function refreshAgentOptions() {
     var seen = {};
-    var cur = state.agent;
-    for (var i = 0; i < state.sessions.length; i++) seen[state.sessions[i].agent] = true;
+    for (var i = 0; i < state.sessions.length; i++) if (state.sessions[i].agent) seen[state.sessions[i].agent] = true;
     var agents = Object.keys(seen).sort();
-    while (els.filterAgent.options.length > 1) els.filterAgent.remove(1);
-    for (var j = 0; j < agents.length; j++) {
-      var o = document.createElement('option');
-      o.value = agents[j]; o.textContent = agents[j];
-      els.filterAgent.appendChild(o);
+    var current = [];
+    for (var k = 1; k < els.filterAgent.options.length; k++) current.push(els.filterAgent.options[k].value);
+    if (current.join('\n') !== agents.join('\n')) {
+      while (els.filterAgent.options.length > 1) els.filterAgent.remove(1);
+      for (var j = 0; j < agents.length; j++) {
+        var o = document.createElement('option');
+        o.value = agents[j]; o.textContent = agents[j];
+        els.filterAgent.appendChild(o);
+      }
     }
-    if (cur && seen[cur]) els.filterAgent.value = cur;
-    else if (cur && !seen[cur]) { state.agent = ''; els.filterAgent.value = ''; }
+    if (state.agent && !seen[state.agent]) { state.agent = ''; saveFilters(); }
+    els.filterAgent.value = state.agent;
   }
 
-  var busy = false;
+  function apply(res) {
+    var data = (res && res.data) || res || {};
+    state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    state.updatedAt = Date.now();
+    state.loaded = true;
+    setError(null);
+    refreshAgentOptions();
+    render();
+  }
+
+  // Refresh with coalescing: a request that arrives while one is in flight runs once after it.
+  var busy = false, again = false;
   function refresh() {
-    if (busy) return;
+    if (!(api.sessions && typeof api.sessions.list === 'function')) {
+      state.loaded = true; setError(L.noApi); render(); return;
+    }
+    if (busy) { again = true; return; }
     busy = true;
-    space.sessions.list({ limit: 100 }).then(function (res) {
-      var data = (res && res.data) || res || {};
-      state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
-      state.updatedAt = Date.now();
-      setError(null);
-      refreshAgentOptions();
-      render();
-    }).catch(function (e) {
-      setError(t('读取会话失败：', 'Could not read sessions: ') + (e && (e.message || e.code) || e));
-    }).then(function () { busy = false; });
+    els.refresh.disabled = true;
+    els.refresh.textContent = L.refreshing;
+    Promise.resolve().then(function () { return api.sessions.list({ limit: 100 }); })
+      .then(apply, function (e) {
+        state.loaded = true;
+        setError(L.readFail + ((e && (e.message || e.code)) || e));
+        render();
+      })
+      .then(function () {
+        busy = false;
+        els.refresh.disabled = false;
+        els.refresh.textContent = L.refresh;
+        if (again) { again = false; refresh(); }
+      });
+  }
+
+  var debounceTimer = null;
+  function scheduleRefresh() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(refresh, DEBOUNCE_MS);
+  }
+
+  // Poll only while visible; watch pushes do the rest. Activity is only meaningful on screen.
+  var pollTimer = null;
+  function startPolling() { if (!pollTimer) pollTimer = setInterval(function () { if (!document.hidden) refresh(); }, POLL_MS); }
+  function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopPolling();
+    else { refresh(); startPolling(); }
+  });
+
+  // Relative times drift; re-render once a minute without hitting the API.
+  setInterval(function () { if (!document.hidden && state.loaded) render(); }, 60000);
+
+  // Remember filters across opens (storage needs no permission).
+  function saveFilters() {
+    try { if (api.storage && api.storage.set) Promise.resolve(api.storage.set('filters', { agent: state.agent, status: state.status })).catch(function () {}); } catch (e) {}
+  }
+  function loadFilters() {
+    try {
+      if (!(api.storage && api.storage.get)) return Promise.resolve();
+      return Promise.resolve(api.storage.get('filters')).then(function (v) {
+        v = (v && v.value !== undefined) ? v.value : v;
+        if (v && typeof v === 'object') {
+          state.agent = typeof v.agent === 'string' ? v.agent : '';
+          state.status = typeof v.status === 'string' ? v.status : '';
+          els.filterStatus.value = state.status;
+          if (els.filterStatus.value !== state.status) { state.status = ''; els.filterStatus.value = ''; }
+        }
+      }).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  function setStatusFilter(v) {
+    state.status = v;
+    els.filterStatus.value = v;
+    saveFilters();
+    render();
   }
 
   els.refresh.addEventListener('click', refresh);
-  els.filterAgent.addEventListener('change', function () { state.agent = els.filterAgent.value; render(); });
-  els.filterStatus.addEventListener('change', function () { state.status = els.filterStatus.value; render(); });
+  els.filterAgent.addEventListener('change', function () { state.agent = els.filterAgent.value; saveFilters(); render(); });
+  els.filterStatus.addEventListener('change', function () { setStatusFilter(els.filterStatus.value); });
+  els.summary.addEventListener('click', function (ev) {
+    var pill = ev.target.closest ? ev.target.closest('.pill') : null;
+    if (!pill) return;
+    var v = pill.getAttribute('data-status');
+    setStatusFilter(state.status === v ? '' : v);
+  });
   els.list.addEventListener('click', function (ev) {
     var row = ev.target.closest ? ev.target.closest('.row') : null;
     if (!row) return;
     var key = row.getAttribute('data-key');
-    if (key && space.ui && space.ui.openSession) space.ui.openSession(key);
+    if (key && api.ui && typeof api.ui.openSession === 'function') {
+      try { Promise.resolve(api.ui.openSession(key)).catch(function (e) { setError(String((e && (e.message || e.code)) || e)); }); } catch (e) {}
+    }
   });
 
   applyLocale();
-  if (space.ui && space.ui.onLocale) space.ui.onLocale(applyLocale);
-  if (space.sessions && space.sessions.watch) space.sessions.watch(function () { refresh(); });
-  refresh();
-  setInterval(refresh, 15000);
+  if (api.ui && typeof api.ui.onLocale === 'function') api.ui.onLocale(applyLocale);
+  // Watch before the first list, as session:activity requires.
+  if (api.sessions && typeof api.sessions.watch === 'function') {
+    try { api.sessions.watch(scheduleRefresh); } catch (e) {}
+  }
+  loadFilters().then(function () { refresh(); if (!document.hidden) startPolling(); });
 })();
 </script>
 </body>
