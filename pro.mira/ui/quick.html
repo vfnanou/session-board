@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会话看板</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --sb-bg: var(--background, Canvas);
+    --sb-fg: var(--foreground, CanvasText);
+    --sb-card: var(--card, Canvas);
+    --sb-border: var(--border, color-mix(in srgb, CanvasText 14%, transparent));
+    --sb-muted: var(--muted-foreground, color-mix(in srgb, CanvasText 58%, transparent));
+    --sb-soft: var(--muted, color-mix(in srgb, CanvasText 6%, transparent));
+    --sb-accent: var(--primary, #2563eb);
+    --sb-run: #16a34a; --sb-wait: #d97706; --sb-err: #dc2626; --sb-idle: color-mix(in srgb, CanvasText 35%, transparent);
+    --sb-radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--sb-bg); color: var(--sb-fg); font: 13px/1.45 var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px 18px 28px; }
+  body.quick .wrap { padding: 10px 10px 12px; }
+
+  /* Header */
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .01em; }
+  .sub { color: var(--sb-muted); font-size: 12px; }
+  .spacer { flex: 1; }
+  .icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--sb-border); border-radius: 8px; background: var(--sb-card); cursor: pointer; }
+  .icon-btn:hover { background: var(--sb-soft); }
+  .icon-btn[aria-pressed="true"] { color: var(--sb-accent); border-color: color-mix(in srgb, var(--sb-accent) 45%, transparent); }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .icon-btn.spin svg { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  body.quick header { margin-bottom: 8px; }
+  body.quick h1 { font-size: 14px; }
+
+  /* Stat tiles */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .stat { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 1px solid var(--sb-border); border-radius: var(--sb-radius); background: var(--sb-card); cursor: pointer; text-align: left; overflow: hidden; }
+  .stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); opacity: .9; }
+  .stat:hover { background: var(--sb-soft); }
+  .stat[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+  .stat b { font-size: 20px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--sb-muted); font-size: 12px; }
+  .stat.zero b { color: var(--sb-muted); }
+  .stat[data-status="running"] { --c: var(--sb-run); }
+  .stat[data-status="attention"] { --c: var(--sb-wait); }
+  .stat[data-status="error"] { --c: var(--sb-err); }
+  .stat[data-status="unread"] { --c: var(--sb-accent); }
+  body.quick .stats { gap: 6px; margin-bottom: 8px; }
+  body.quick .stat { padding: 6px 8px; }
+  body.quick .stat b { font-size: 16px; }
+
+  /* Toolbar */
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .search { flex: 1 1 200px; display: flex; align-items: center; gap: 6px; padding: 0 10px; height: 32px; border: 1px solid var(--sb-border); border-radius: 8px; background: var(--sb-card); }
+  .search:focus-within { border-color: var(--sb-accent); }
+  .search svg { width: 14px; height: 14px; color: var(--sb-muted); flex: none; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; height: 100%; }
+  .search kbd { font: 11px ui-monospace, monospace; color: var(--sb-muted); border: 1px solid var(--sb-border); border-radius: 4px; padding: 0 4px; }
+  select { height: 32px; border: 1px solid var(--sb-border); border-radius: 8px; background: var(--sb-card); padding: 0 8px; }
+  body.quick .toolbar { display: none; }
+
+  /* Groups & rows */
+  .group { margin-bottom: 14px; }
+  .group-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px 6px; border: 0; background: none; cursor: pointer; color: var(--sb-muted); font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: .02em; }
+  .group-head .count { font-weight: 500; padding: 0 6px; border-radius: 999px; background: var(--sb-soft); }
+  .group-head .chev { width: 12px; height: 12px; transition: transform .15s; }
+  .group[data-collapsed="true"] .chev { transform: rotate(-90deg); }
+  .group[data-collapsed="true"] .rows { display: none; }
+  .rows { display: flex; flex-direction: column; border: 1px solid var(--sb-border); border-radius: var(--sb-radius); background: var(--sb-card); overflow: hidden; }
+  .row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; cursor: pointer; outline: none; }
+  .row + .row { border-top: 1px solid var(--sb-border); }
+  .row:hover { background: var(--sb-soft); }
+  .row.sel, .row:focus-visible { background: color-mix(in srgb, var(--sb-accent) 9%, transparent); box-shadow: inset 2px 0 0 var(--sb-accent); }
+  .row.stale { box-shadow: inset 2px 0 0 var(--sb-wait); }
+  .av { position: relative; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; font-size: 13px; color: #fff; background: var(--h, #64748b); overflow: visible; }
+  .av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .av i { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--sb-card); background: var(--sb-idle); }
+  .av i.running { background: var(--sb-run); }
+  .av i.running::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--sb-run); opacity: 0; animation: pulse 1.8s ease-out infinite; }
+  .av i.waiting { background: var(--sb-wait); }
+  .av i.error { background: var(--sb-err); }
+  @keyframes pulse { 0% { transform: scale(.6); opacity: .7; } 100% { transform: scale(1.4); opacity: 0; } }
+  .body { min-width: 0; }
+  .title { display: flex; align-items: center; gap: 6px; font-weight: 560; }
+  .title .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title .u { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--sb-accent); }
+  .meta { color: var(--sb-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side { display: flex; align-items: center; gap: 6px; }
+  .chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; color: var(--c, var(--sb-muted)); background: color-mix(in srgb, var(--c, CanvasText) 12%, transparent); }
+  .chip.running { --c: var(--sb-run); } .chip.waiting { --c: var(--sb-wait); } .chip.error { --c: var(--sb-err); }
+  .chip.act { --c: var(--sb-muted); }
+  .when { color: var(--sb-muted); font-size: 11.5px; min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .when.stale { color: var(--sb-wait); font-weight: 600; }
+  .pin { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; cursor: pointer; color: var(--sb-muted); opacity: 0; }
+  .pin svg { width: 14px; height: 14px; }
+  .row:hover .pin, .row.sel .pin, .pin[aria-pressed="true"] { opacity: 1; }
+  .pin[aria-pressed="true"] { color: var(--sb-wait); }
+  .pin:hover { background: var(--sb-soft); }
+  body.quick .row { grid-template-columns: 26px minmax(0, 1fr) auto; padding: 7px 10px; gap: 8px; }
+  body.quick .av { width: 26px; height: 26px; font-size: 11px; }
+  body.quick .pin, body.quick .chip.act { display: none; }
+
+  .empty { padding: 36px 8px; text-align: center; color: var(--sb-muted); }
+  .empty b { display: block; color: var(--sb-fg); font-size: 14px; margin-bottom: 4px; }
+  .err { color: var(--sb-err); padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--sb-err) 40%, transparent); background: color-mix(in srgb, var(--sb-err) 7%, transparent); border-radius: 10px; margin-bottom: 12px; }
+  .foot { margin-top: 14px; color: var(--sb-muted); font-size: 11.5px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .foot kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--sb-border); border-radius: 4px; padding: 0 4px; }
+  body.quick .foot { display: none; }
+  .more { display: block; width: 100%; margin-top: 8px; padding: 7px; border: 1px dashed var(--sb-border); border-radius: 8px; background: none; cursor: pointer; color: var(--sb-muted); }
+  .more:hover { background: var(--sb-soft); }
+  body:not(.quick) .more { display: none; }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 12px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .when { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .av i.running::after, .icon-btn.spin svg { animation: none; } }
+</style>
+</head>
+<body class="quick">
+<div class="wrap">
+  <header>
+    <h1 id="title">会话看板</h1>
+    <span id="updated" class="sub" aria-live="polite"></span>
+    <span class="spacer"></span>
+    <button id="bell" class="icon-btn" type="button" aria-pressed="true" title="状态变化提醒">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    </button>
+    <button id="refresh" class="icon-btn" type="button" title="刷新">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+  </header>
+
+  <div class="stats" id="stats" role="group">
+    <button type="button" class="stat" data-status="attention" aria-pressed="false"><b id="n-attn">0</b><span data-i18n="attention">等你处理</span></button>
+    <button type="button" class="stat" data-status="running" aria-pressed="false"><b id="n-run">0</b><span data-i18n="running">运行中</span></button>
+    <button type="button" class="stat" data-status="error" aria-pressed="false"><b id="n-err">0</b><span data-i18n="error">出错</span></button>
+    <button type="button" class="stat" data-status="unread" aria-pressed="false"><b id="n-unread">0</b><span data-i18n="unread">未读</span></button>
+  </div>
+
+  <div class="toolbar">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题或文件夹">
+      <kbd>/</kbd>
+    </label>
+    <select id="filter-agent"><option value="">全部智能体</option></select>
+    <select id="group-by">
+      <option value="attention">按紧急程度</option>
+      <option value="folder">按文件夹</option>
+      <option value="agent">按智能体</option>
+      <option value="none">不分组</option>
+    </select>
+  </div>
+
+  <div id="err" class="err" role="alert" hidden></div>
+  <div id="list"></div>
+  <button id="more" class="more" type="button" hidden></button>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var api = (typeof space !== 'undefined' && space) || window.space || {};
+  var MODE = document.body.classList.contains('quick') ? 'quick' : 'app';
+  var POLL_MS = 15000, DEBOUNCE_MS = 300, STALE_MIN = 10, QUICK_MAX = 8, STATUS_GAP_MS = 2100;
+  var RANK = { error: 0, waiting: 1, running: 2, idle: 3 };
+
+  var I18N = {
+    zh: {
+      board: '会话看板', quick: '待处理会话', running: '运行中', waiting: '等待中', error: '出错', idle: '空闲', unread: '未读', attention: '等你处理',
+      allAgents: '全部智能体', search: '搜索标题或文件夹', refresh: '刷新', bellOn: '状态变化提醒：开', bellOff: '状态变化提醒：关',
+      gAttention: '按紧急程度', gFolder: '按文件夹', gAgent: '按智能体', gNone: '不分组',
+      secPinned: '已置顶', secAttention: '等你处理', secRunning: '运行中', secUnread: '刚完成 · 未读', secRest: '其他', secAll: '全部会话', noFolder: '无文件夹', noAgent: '未知',
+      untitled: '未命名会话', loading: '正在读取会话…', none: '没有符合条件的会话', noneSub: '换个筛选条件试试', allClear: '都处理完了', allClearSub: '没有等你处理或出错的会话',
+      readFail: '读取会话失败：', noApi: '当前 Mira 版本不支持读取会话列表（需要 >=0.0.931）。',
+      justNow: '刚刚', min: '分钟', hour: '小时', day: '天', ago: '前', updated: '更新于 ', waitedFor: '已等 ', ranFor: '已跑 ',
+      pin: '置顶', unpin: '取消置顶', moreN: '显示其余 {n} 个', open: '打开',
+      keys: ['<kbd>/</kbd> 搜索', '<kbd>↑</kbd><kbd>↓</kbd> 选择', '<kbd>Enter</kbd> 打开', '<kbd>P</kbd> 置顶'],
+      tWait: '「{t}」在等你', tErr: '「{t}」出错了', tDone: '「{t}」完成了',
+      act: { thinking: '思考', files: '读写文件', command: '执行命令', search: '搜索', web: '网页', tool: '工具', agents: '子智能体', other: '其他' }
+    },
+    en: {
+      board: 'Session Board', quick: 'Sessions to handle', running: 'Running', waiting: 'Waiting', error: 'Error', idle: 'Idle', unread: 'Unread', attention: 'Needs you',
+      allAgents: 'All agents', search: 'Search title or folder', refresh: 'Refresh', bellOn: 'Status alerts: on', bellOff: 'Status alerts: off',
+      gAttention: 'By urgency', gFolder: 'By folder', gAgent: 'By agent', gNone: 'No grouping',
+      secPinned: 'Pinned', secAttention: 'Needs you', secRunning: 'Running', secUnread: 'Just finished · unread', secRest: 'Others', secAll: 'All sessions', noFolder: 'No folder', noAgent: 'Unknown',
+      untitled: 'Untitled session', loading: 'Loading sessions…', none: 'No sessions match', noneSub: 'Try another filter', allClear: 'All clear', allClearSub: 'Nothing is waiting on you or failing',
+      readFail: 'Could not read sessions: ', noApi: 'This Mira version cannot list sessions (needs >=0.0.931).',
+      justNow: 'now', min: 'm', hour: 'h', day: 'd', ago: ' ago', updated: 'Updated ', waitedFor: 'waiting ', ranFor: 'running ',
+      pin: 'Pin', unpin: 'Unpin', moreN: 'Show {n} more', open: 'Open',
+      keys: ['<kbd>/</kbd> search', '<kbd>↑</kbd><kbd>↓</kbd> select', '<kbd>Enter</kbd> open', '<kbd>P</kbd> pin'],
+      tWait: '"{t}" is waiting for you', tErr: '"{t}" failed', tDone: '"{t}" finished',
+      act: { thinking: 'Thinking', files: 'Files', command: 'Command', search: 'Search', web: 'Web', tool: 'Tool', agents: 'Sub-agents', other: 'Other' }
+    }
+  };
+
+  var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V5h6v5.8l2 3.2H7z"/><path d="M8 5h8"/></svg>';
+  var ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+  var state = {
+    sessions: [], loaded: false, updatedAt: 0,
+    agent: '', status: '', q: '', groupBy: 'attention',
+    pins: {}, collapsed: { rest: true }, bell: true,
+    since: {},   // key -> { s: status, t: ms } first time we saw it in this status
+    sel: null
+  };
+  var L = I18N.zh, LOCALE = 'zh-CN', ZH = true;
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    title: $('title'), list: $('list'), err: $('err'), updated: $('updated'), refresh: $('refresh'), bell: $('bell'),
+    stats: $('stats'), q: $('q'), agent: $('filter-agent'), groupBy: $('group-by'), foot: $('foot'), more: $('more'),
+    n: { attention: $('n-attn'), running: $('n-run'), error: $('n-err'), unread: $('n-unread') }
+  };
+
+  function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }); }
+  function safe(fn) { try { var r = fn(); if (r && r.catch) r.catch(function () {}); return r; } catch (e) { return null; } }
+  function statusOf(x) { return RANK[x.status] != null ? x.status : 'idle'; }
+
+  /* ---------- storage ---------- */
+  var store = {
+    get: function (k) {
+      if (!(api.storage && api.storage.get)) return Promise.resolve(undefined);
+      return Promise.resolve().then(function () { return api.storage.get(k, { scope: 'user' }); })
+        .then(function (v) { return (v && typeof v === 'object' && 'value' in v && Object.keys(v).length <= 2) ? v.value : v; })
+        .catch(function () { return undefined; });
+    },
+    set: function (k, v) { if (api.storage && api.storage.set) safe(function () { return api.storage.set(k, v, { scope: 'user' }); }); }
+  };
+  function savePrefs() {
+    store.set('prefs', { agent: state.agent, status: state.status, groupBy: state.groupBy, collapsed: state.collapsed, bell: state.bell });
+  }
+  var sinceTimer = null;
+  function saveSince() { clearTimeout(sinceTimer); sinceTimer = setTimeout(function () { store.set('since', state.since); }, 1500); }
+
+  /* ---------- locale ---------- */
+  function applyLocale() {
+    var loc = (api.ui && typeof api.ui.locale === 'function' && api.ui.locale()) || navigator.language || 'zh-CN';
+    ZH = String(loc).toLowerCase().indexOf('zh') === 0;
+    L = ZH ? I18N.zh : I18N.en; LOCALE = ZH ? 'zh-CN' : 'en-US';
+    document.documentElement.lang = LOCALE;
+    document.title = els.title.textContent = MODE === 'quick' ? L.quick : L.board;
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = L[nodes[i].getAttribute('data-i18n')];
+    els.q.placeholder = L.search; els.q.setAttribute('aria-label', L.search);
+    els.agent.options[0].textContent = L.allAgents;
+    var g = els.groupBy.options, gl = { attention: L.gAttention, folder: L.gFolder, agent: L.gAgent, none: L.gNone };
+    for (var j = 0; j < g.length; j++) g[j].textContent = gl[g[j].value];
+    els.refresh.title = L.refresh; els.refresh.setAttribute('aria-label', L.refresh);
+    syncBell();
+    els.foot.innerHTML = L.keys.map(function (k) { return '<span>' + k + '</span>'; }).join('');
+    render();
+  }
+  function syncBell() {
+    els.bell.setAttribute('aria-pressed', String(state.bell));
+    els.bell.title = state.bell ? L.bellOn : L.bellOff;
+    els.bell.setAttribute('aria-label', els.bell.title);
+    els.bell.hidden = MODE === 'quick';
+  }
+
+  /* ---------- time ---------- */
+  function dur(ms) {
+    var m = Math.max(0, Math.floor(ms / 60000));
+    if (m < 1) return L.justNow;
+    if (m < 60) return m + (ZH ? ' ' : '') + L.min;
+    if (m < 1440) return Math.floor(m / 60) + (ZH ? ' ' : '') + L.hour;
+    return Math.floor(m / 1440) + (ZH ? ' ' : '') + L.day;
+  }
+  function ago(ms) {
+    if (!ms) return '';
+    var d = Date.now() - ms;
+    if (d < 60000) return L.justNow;
+    if (d > 7 * 86400000) return new Date(ms).toLocaleDateString(LOCALE, { month: 'numeric', day: 'numeric' });
+    return dur(d) + L.ago;
+  }
+
+  /* ---------- avatars ---------- */
+  var avatarCache = {};
+  function hue(s) { var h = 0; s = String(s || '?'); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return 'hsl(' + (h % 360) + ' 48% 46%)'; }
+  function initial(s) { s = String(s || '?').trim(); var c = s.codePointAt(0); return c ? String.fromCodePoint(c).toUpperCase() : '?'; }
+  function loadAvatar(id) {
+    if (!id || avatarCache[id] !== undefined || !(api.sessions && typeof api.sessions.avatar === 'function')) return;
+    avatarCache[id] = null;
+    Promise.resolve().then(function () { return api.sessions.avatar(id); }).then(function (url) {
+      if (typeof url === 'string' && url.indexOf('data:image/') === 0) { avatarCache[id] = url; render(); }
+    }).catch(function () {});
+  }
+
+  /* ---------- derive ---------- */
+  function counts(list) {
+    var c = { running: 0, waiting: 0, error: 0, idle: 0, unread: 0, attention: 0 };
+    for (var i = 0; i < list.length; i++) {
+      var s = statusOf(list[i]); c[s]++;
+      if (list[i].unread) c.unread++;
+    }
+    c.attention = c.waiting + c.error;
+    return c;
+  }
+  function matches(x) {
+    var s = statusOf(x);
+    if (state.agent && x.agent !== state.agent) return false;
+    if (state.status === 'attention' && s !== 'waiting' && s !== 'error') return false;
+    if (state.status === 'unread' && !x.unread) return false;
+    if ((state.status === 'running' || state.status === 'error') && s !== state.status) return false;
+    if (state.q) {
+      var hay = ((x.title || '') + ' ' + (x.folder || '') + ' ' + (x.agent || '') + ' ' + (x.assistant && x.assistant.name || '')).toLowerCase();
+      var parts = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      for (var i = 0; i < parts.length; i++) if (hay.indexOf(parts[i]) < 0) return false;
+    }
+    return true;
+  }
+  function cmp(a, b) {
+    var pa = state.pins[a.key] ? 0 : 1, pb = state.pins[b.key] ? 0 : 1;
+    if (pa !== pb) return pa - pb;
+    var ra = RANK[statusOf(a)], rb = RANK[statusOf(b)];
+    if (ra !== rb) return ra - rb;
+    if (!!a.unread !== !!b.unread) return a.unread ? -1 : 1;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  }
+  function sectionsFor(list) {
+    var by = MODE === 'quick' ? 'attention' : state.groupBy;
+    var out = [], map = {};
+    function add(id, label, x, order) {
+      if (!map[id]) { map[id] = { id: id, label: label, items: [], order: order }; out.push(map[id]); }
+      map[id].items.push(x);
+    }
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i], s = statusOf(x);
+      if (by === 'none') add('all', L.secAll, x, 0);
+      else if (by === 'folder') add('f:' + (x.folder || ''), x.folder || L.noFolder, x, x.folder ? 1 : 2);
+      else if (by === 'agent') add('a:' + (x.agent || ''), x.agent || L.noAgent, x, x.agent ? 1 : 2);
+      else if (state.pins[x.key]) add('pinned', L.secPinned, x, 0);
+      else if (s === 'waiting' || s === 'error') add('attention', L.secAttention, x, 1);
+      else if (s === 'running') add('running', L.secRunning, x, 2);
+      else if (x.unread) add('unread', L.secUnread, x, 3);
+      else add('rest', L.secRest, x, 4);
+    }
+    out.sort(function (a, b) { return a.order - b.order || a.label.localeCompare(b.label, LOCALE); });
+    out.forEach(function (g) { g.items.sort(cmp); });
+    return out;
+  }
+
+  /* ---------- status line (≤6 columns, ≤1 change / 2 s) ---------- */
+  var lastStatus = null, statusAt = 0, statusTimer = null;
+  function pushStatus(c) {
+    if (!(api.ui && typeof api.ui.status === 'function')) return;
+    var shortText, line;
+    if (MODE === 'quick') {
+      shortText = c.attention ? String(c.attention) : '';
+      line = c.attention ? (L.attention + ' ' + c.attention) : '';
+    } else {
+      shortText = 'R' + c.running + ' U' + c.unread;
+      if (shortText.length > 6) shortText = c.running + '/' + c.unread;
+      line = L.running + ' ' + c.running + ' · ' + L.attention + ' ' + c.attention + ' · ' + L.unread + ' ' + c.unread;
+    }
+    var key = shortText + '|' + line;
+    if (key === lastStatus) return;
+    var wait = statusAt + STATUS_GAP_MS - Date.now();
+    clearTimeout(statusTimer);
+    if (wait > 0) { statusTimer = setTimeout(function () { pushStatus(counts(state.sessions)); }, wait); return; }
+    lastStatus = key; statusAt = Date.now();
+    safe(function () { return api.ui.status(shortText, line); });
+  }
+
+  /* ---------- transitions → since + toasts ---------- */
+  var prev = null;
+  function track(list) {
+    var now = Date.now(), seen = {}, changed = false, events = [];
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i], s = statusOf(x), rec = state.since[x.key];
+      seen[x.key] = true;
+      if (!rec || rec.s !== s) {
+        state.since[x.key] = { s: s, t: rec ? now : (x.updatedAt || now) };
+        changed = true;
+      }
+      if (prev && prev[x.key] && prev[x.key] !== s) {
+        var was = prev[x.key], t = x.title || L.untitled;
+        if (s === 'waiting') events.push(fill(L.tWait, { t: t }));
+        else if (s === 'error') events.push(fill(L.tErr, { t: t }));
+        else if (was === 'running' && s === 'idle') events.push(fill(L.tDone, { t: t }));
+      }
+    }
+    for (var k in state.since) if (!seen[k]) { delete state.since[k]; changed = true; }
+    if (changed) saveSince();
+    var p = {}; for (var j = 0; j < list.length; j++) p[list[j].key] = statusOf(list[j]);
+    var first = prev === null; prev = p;
+    if (!first && MODE === 'app' && state.bell && events.length && api.ui && typeof api.ui.toast === 'function') {
+      var msg = events.length > 3 ? events.slice(0, 2).join('；') + (ZH ? ' 等 ' + events.length + ' 个变化' : ' and ' + (events.length - 2) + ' more') : events.join(ZH ? '；' : '; ');
+      safe(function () { return api.ui.toast(msg); });
+    }
+  }
+
+  /* ---------- render ---------- */
+  function rowHtml(x) {
+    var s = statusOf(x), pinned = !!state.pins[x.key];
+    var since = state.since[x.key], held = since ? Date.now() - since.t : 0;
+    var stale = s === 'waiting' && held >= STALE_MIN * 60000;
+    var who = (x.assistant && x.assistant.name) || x.agent || x.title;
+    var img = x.assistant && avatarCache[x.assistant.id];
+    if (x.assistant && x.assistant.id) loadAvatar(x.assistant.id);
+    var av = '<span class="av" style="--h:' + hue(who) + '">' + (img ? '<img alt="" src="' + esc(img) + '">' : esc(initial(who))) + '<i class="' + s + '"></i></span>';
+    var meta = [x.agent, x.folder, x.assistant && x.assistant.name].filter(Boolean).join(' · ');
+    var chips = '';
+    if (s !== 'idle') chips += '<span class="chip ' + s + '">' + esc(L[s]) + '</span>';
+    if (s === 'running' && x.activity) chips += '<span class="chip act">' + esc(L.act[x.activity] || x.activity) + '</span>';
+    var when = (s === 'waiting' || s === 'error') ? L.waitedFor + dur(held) : s === 'running' ? L.ranFor + dur(held) : ago(x.updatedAt);
+    var title = x.title || L.untitled;
+    return '<div class="row' + (stale ? ' stale' : '') + (state.sel === x.key ? ' sel' : '') + '" role="button" tabindex="-1" data-key="' + esc(x.key) + '" title="' + esc(title) + '">' + av +
+      '<span class="body"><span class="title">' + (x.unread ? '<span class="u" aria-label="' + esc(L.unread) + '"></span>' : '') + '<span class="t">' + esc(title) + '</span></span>' +
+      '<span class="meta">' + esc(meta || ' ') + '</span></span>' +
+      '<span class="side">' + chips + '<span class="when' + (stale ? ' stale' : '') + '">' + esc(when) + '</span>' +
+      '<button type="button" class="pin" data-pin="' + esc(x.key) + '" aria-pressed="' + pinned + '" title="' + esc(pinned ? L.unpin : L.pin) + '" aria-label="' + esc(pinned ? L.unpin : L.pin) + '">' + ICON_PIN + '</button></span></div>';
+  }
+
+  var visibleKeys = [];
+  function render() {
+    var c = counts(state.sessions);
+    for (var k in els.n) { els.n[k].textContent = c[k]; els.n[k].parentNode.classList.toggle('zero', !c[k]); }
+    var tiles = els.stats.querySelectorAll('.stat');
+    for (var t = 0; t < tiles.length; t++) tiles[t].setAttribute('aria-pressed', String(tiles[t].getAttribute('data-status') === state.status));
+    if (state.updatedAt) els.updated.textContent = L.updated + new Date(state.updatedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+    if (state.loaded) pushStatus(c);
+    if (!state.loaded) { els.list.innerHTML = '<div class="empty">' + esc(L.loading) + '</div>'; return; }
+
+    var list = state.sessions.filter(matches);
+    var hiddenCount = 0;
+    if (MODE === 'quick') {
+      list = list.filter(function (x) { var s = statusOf(x); return s === 'waiting' || s === 'error' || x.unread || state.pins[x.key]; });
+      list.sort(cmp);
+      if (list.length > QUICK_MAX) { hiddenCount = list.length - QUICK_MAX; list = list.slice(0, QUICK_MAX); }
+    }
+    var groups = sectionsFor(list);
+    visibleKeys = [];
+    var html = '';
+    var showHeads = groups.length > 1 || (groups[0] && groups[0].id !== 'all');
+    groups.forEach(function (g) {
+      var collapsed = MODE !== 'quick' && !!state.collapsed[g.id] && !state.q;
+      html += '<section class="group" data-collapsed="' + collapsed + '">';
+      if (showHeads) html += '<button type="button" class="group-head" data-group="' + esc(g.id) + '" aria-expanded="' + !collapsed + '">' + ICON_CHEV + '<span>' + esc(g.label) + '</span><span class="count">' + g.items.length + '</span></button>';
+      html += '<div class="rows">' + g.items.map(rowHtml).join('') + '</div></section>';
+      if (!collapsed) g.items.forEach(function (x) { visibleKeys.push(x.key); });
+    });
+    if (!html) {
+      html = (MODE === 'quick' || (!state.q && !state.agent && state.status === 'attention'))
+        ? '<div class="empty"><b>' + esc(L.allClear) + '</b>' + esc(L.allClearSub) + '</div>'
+        : '<div class="empty"><b>' + esc(L.none) + '</b>' + esc(L.noneSub) + '</div>';
+    }
+    els.list.innerHTML = html;
+    els.more.hidden = !hiddenCount;
+    if (hiddenCount) els.more.textContent = fill(L.moreN, { n: hiddenCount });
+    if (state.sel && visibleKeys.indexOf(state.sel) < 0) state.sel = null;
+  }
+
+  function refreshAgents() {
+    var seen = {};
+    state.sessions.forEach(function (x) { if (x.agent) seen[x.agent] = true; });
+    var agents = Object.keys(seen).sort(), cur = [];
+    for (var i = 1; i < els.agent.options.length; i++) cur.push(els.agent.options[i].value);
+    if (cur.join('\n') !== agents.join('\n')) {
+      while (els.agent.options.length > 1) els.agent.remove(1);
+      agents.forEach(function (a) { var o = document.createElement('option'); o.value = o.textContent = a; els.agent.appendChild(o); });
+    }
+    if (state.agent && !seen[state.agent]) { state.agent = ''; savePrefs(); }
+    els.agent.value = state.agent;
+  }
+
+  /* ---------- data ---------- */
+  var busy = false, again = false;
+  function refresh() {
+    if (!(api.sessions && typeof api.sessions.list === 'function')) { state.loaded = true; setError(L.noApi); render(); return; }
+    if (busy) { again = true; return; }
+    busy = true; els.refresh.classList.add('spin');
+    Promise.resolve().then(function () { return api.sessions.list({ limit: 100 }); })
+      .then(function (res) {
+        var data = (res && res.data) || res || {};
+        state.sessions = Array.isArray(data.sessions) ? data.sessions.filter(function (x) { return x && x.key; }) : [];
+        state.updatedAt = Date.now(); state.loaded = true;
+        setError(null); track(state.sessions); refreshAgents(); render();
+      }, function (e) { state.loaded = true; setError(L.readFail + ((e && (e.message || e.code)) || e)); render(); })
+      .then(function () {
+        busy = false; els.refresh.classList.remove('spin');
+        if (again) { again = false; refresh(); }
+      });
+  }
+  function setError(m) { els.err.hidden = !m; els.err.textContent = m || ''; }
+  var debounce = null;
+  function scheduleRefresh() { clearTimeout(debounce); debounce = setTimeout(refresh, DEBOUNCE_MS); }
+  var poll = null;
+  function startPoll() { if (!poll) poll = setInterval(function () { if (!document.hidden) refresh(); }, POLL_MS); }
+  function stopPoll() { clearInterval(poll); poll = null; }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopPoll(); else { refresh(); startPoll(); } });
+  setInterval(function () { if (!document.hidden && state.loaded) render(); }, 30000);
+
+  /* ---------- actions ---------- */
+  function openSession(key) {
+    if (key && api.ui && typeof api.ui.openSession === 'function') {
+      Promise.resolve().then(function () { return api.ui.openSession(key); }).catch(function (e) { setError(String((e && (e.message || e.code)) || e)); });
+    }
+  }
+  function togglePin(key) {
+    if (state.pins[key]) delete state.pins[key]; else state.pins[key] = 1;
+    store.set('pins', state.pins); render();
+  }
+  function setStatus(v) { state.status = v; savePrefs(); render(); }
+  function select(key, scroll) {
+    state.sel = key;
+    var rows = els.list.querySelectorAll('.row');
+    for (var i = 0; i < rows.length; i++) {
+      var on = rows[i].getAttribute('data-key') === key;
+      rows[i].classList.toggle('sel', on);
+      if (on && scroll && rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  els.refresh.addEventListener('click', refresh);
+  els.bell.addEventListener('click', function () { state.bell = !state.bell; syncBell(); savePrefs(); });
+  els.stats.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.stat'); if (!b) return;
+    var v = b.getAttribute('data-status'); setStatus(state.status === v ? '' : v);
+  });
+  els.q.addEventListener('input', function () { state.q = els.q.value.trim(); render(); });
+  els.agent.addEventListener('change', function () { state.agent = els.agent.value; savePrefs(); render(); });
+  els.groupBy.addEventListener('change', function () { state.groupBy = els.groupBy.value; savePrefs(); render(); });
+  els.more.addEventListener('click', function () { QUICK_MAX = 1000; render(); });
+  els.list.addEventListener('click', function (ev) {
+    var t = ev.target;
+    var pin = t.closest && t.closest('.pin');
+    if (pin) { ev.stopPropagation(); togglePin(pin.getAttribute('data-pin')); return; }
+    var head = t.closest && t.closest('.group-head');
+    if (head) { var id = head.getAttribute('data-group'); state.collapsed[id] = !state.collapsed[id]; savePrefs(); render(); return; }
+    var row = t.closest && t.closest('.row');
+    if (row) { select(row.getAttribute('data-key')); openSession(row.getAttribute('data-key')); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    var inInput = ev.target === els.q || ev.target.tagName === 'SELECT';
+    if (ev.key === '/' && !inInput) { ev.preventDefault(); els.q.focus(); els.q.select(); return; }
+    if (ev.key === 'Escape' && ev.target === els.q) { els.q.value = ''; state.q = ''; els.q.blur(); render(); return; }
+    if (ev.target.tagName === 'SELECT' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      if (!visibleKeys.length) return;
+      ev.preventDefault();
+      var i = visibleKeys.indexOf(state.sel);
+      i = ev.key === 'ArrowDown' ? Math.min(visibleKeys.length - 1, i + 1) : Math.max(0, (i < 0 ? 1 : i) - 1);
+      if (ev.target === els.q) els.q.blur();
+      select(visibleKeys[i], true);
+    } else if (ev.key === 'Enter' && state.sel && (ev.target === document.body || ev.target.classList.contains('row'))) {
+      ev.preventDefault(); openSession(state.sel);
+    } else if ((ev.key === 'p' || ev.key === 'P') && state.sel && !inInput && MODE === 'app') {
+      togglePin(state.sel);
+    }
+  });
+
+  /* ---------- boot ---------- */
+  applyLocale();
+  if (api.ui && typeof api.ui.onLocale === 'function') safe(function () { return api.ui.onLocale(applyLocale); });
+  if (api.sessions && typeof api.sessions.watch === 'function') safe(function () { return api.sessions.watch(scheduleRefresh); });
+  Promise.all([store.get('prefs'), store.get('pins'), store.get('since')]).then(function (r) {
+    var p = r[0];
+    if (p && typeof p === 'object') {
+      if (typeof p.agent === 'string') state.agent = p.agent;
+      if (['', 'attention', 'running', 'error', 'unread'].indexOf(p.status) >= 0) state.status = p.status;
+      if (['attention', 'folder', 'agent', 'none'].indexOf(p.groupBy) >= 0) state.groupBy = p.groupBy;
+      if (p.collapsed && typeof p.collapsed === 'object') state.collapsed = p.collapsed;
+      if (typeof p.bell === 'boolean') state.bell = p.bell;
+    }
+    if (MODE === 'quick') state.status = '';
+    if (r[1] && typeof r[1] === 'object') state.pins = r[1];
+    if (r[2] && typeof r[2] === 'object') state.since = r[2];
+    els.groupBy.value = state.groupBy; syncBell();
+    refresh(); if (!document.hidden) startPoll();
+  });
+  if (api.storage && typeof api.storage.watch === 'function') {
+    safe(function () {
+      return api.storage.watch(function () {
+        store.get('pins').then(function (v) { if (v && typeof v === 'object') { state.pins = v; render(); } });
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

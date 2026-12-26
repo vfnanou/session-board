@@ -1,7 +1,7 @@
 {
   "name": "session-board",
-  "version": "1.0.1",
-  "description": "A read-only board of your Mira sessions: what is running, what waits for you, and what is unread.",
+  "version": "1.1.0",
+  "description": "A read-only board of your Mira sessions: what needs you, what is running, and what finished unread — with alerts and a quick view in the Inbox head.",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
@@ -20,6 +20,17 @@
             "title": "Session Board",
             "titleZh": "会话看板",
             "ui": "pro.mira/ui/board.html",
+            "status": true
+          }
+        ],
+        "slots": [
+          {
+            "id": "quick",
+            "slot": "inbox.header",
+            "title": "Sessions to handle",
+            "titleZh": "待处理会话",
+            "ui": "pro.mira/ui/quick.html",
+            "popover": { "width": 380, "maxHeight": 520 },
             "status": true
           }
         ]
