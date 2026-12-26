@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会话看板</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 16px 24px; background: var(--background); color: var(--foreground); font: 13px/1.5 var(--font-sans, system-ui, sans-serif); }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  h1 { font-size: 15px; margin: 0; font-weight: 600; }
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 12px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-foreground); }
+  .dot.running { background: #16a34a; }
+  .dot.waiting { background: #d97706; }
+  .dot.error { background: #dc2626; }
+  .dot.idle { background: var(--muted-foreground); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  select, button { font: inherit; color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; }
+  button { cursor: pointer; }
+  button:hover { background: var(--muted, rgba(128,128,128,.12)); }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .row { display: grid; grid-template-columns: 10px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; text-align: left; width: 100%; }
+  .row:hover { border-color: var(--primary); }
+  .row:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .title { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: var(--muted-foreground); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted-foreground); }
+  .tag.unread { border-color: var(--primary); color: var(--primary); }
+  .tag.running { border-color: #16a34a; color: #16a34a; }
+  .tag.waiting { border-color: #d97706; color: #d97706; }
+  .tag.error { border-color: #dc2626; color: #dc2626; }
+  .empty { color: var(--muted-foreground); padding: 24px 4px; text-align: center; }
+  .err { color: #dc2626; padding: 12px; border: 1px solid #dc2626; border-radius: 10px; margin-bottom: 10px; }
+  .hint { color: var(--muted-foreground); font-size: 12px; margin-top: 12px; }
+  @media (max-width: 520px) { body { padding: 10px; } .summary { margin-left: 0; } .row { grid-template-columns: 10px minmax(0,1fr); } .tag { grid-column: 2; justify-self: start; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">会话看板</h1>
+  <div class="summary">
+    <span class="pill"><span class="dot running"></span>运行中 <b id="n-run">0</b></span>
+    <span class="pill"><span class="dot waiting"></span>等待中 <b id="n-wait">0</b></span>
+    <span class="pill"><span class="dot error"></span>出错 <b id="n-err">0</b></span>
+    <span class="pill"><span class="dot"></span>未读 <b id="n-unread">0</b></span>
+  </div>
+</header>
+<div id="err" class="err" hidden></div>
+<div class="toolbar">
+  <select id="filter-agent" aria-label="按智能体筛选"><option value="">全部智能体</option></select>
+  <select id="filter-status" aria-label="按状态筛选">
+    <option value="">全部状态</option>
+    <option value="running">运行中</option>
+    <option value="waiting">等待中</option>
+    <option value="error">出错</option>
+    <option value="idle">空闲</option>
+  </select>
+  <button id="refresh" type="button">刷新</button>
+  <span id="updated" class="meta"></span>
+</div>
+<div id="list" class="list"></div>
+<p class="hint">只读摘要：标题、智能体、状态、文件夹名和是否未读；不含对话内容。点击任意一行打开该会话。</p>
+<script>
+(function () {
+  'use strict';
+  var state = { sessions: [], agent: '', status: '', updatedAt: 0, err: null };
+  var els = {
+    title: document.getElementById('title'),
+    list: document.getElementById('list'),
+    nRun: document.getElementById('n-run'),
+    nWait: document.getElementById('n-wait'),
+    nErr: document.getElementById('n-err'),
+    nUnread: document.getElementById('n-unread'),
+    filterAgent: document.getElementById('filter-agent'),
+    filterStatus: document.getElementById('filter-status'),
+    refresh: document.getElementById('refresh'),
+    updated: document.getElementById('updated'),
+    err: document.getElementById('err')
+  };
+  var STATUS_LABEL = { running: '运行中', waiting: '等待中', error: '出错', idle: '空闲' };
+  var ACT_LABEL = { thinking: '思考', files: '读写文件', command: '执行命令', search: '搜索', web: '网页', tool: '工具', agents: '子智能体', other: '其他' };
+  var ZH = true;
+
+  function t(zh, en) { return ZH ? zh : en; }
+
+  function applyLocale() {
+    var loc = (space.ui && space.ui.locale && space.ui.locale()) || navigator.language || 'zh-CN';
+    ZH = String(loc).toLowerCase().indexOf('zh') === 0;
+    els.title.textContent = t('会话看板', 'Session Board');
+    els.filterAgent.options[0].textContent = t('全部智能体', 'All agents');
+    els.filterStatus.options[0].textContent = t('全部状态', 'All statuses');
+    els.filterStatus.options[1].textContent = t('运行中', 'Running');
+    els.filterStatus.options[2].textContent = t('等待中', 'Waiting');
+    els.filterStatus.options[3].textContent = t('出错', 'Error');
+    els.filterStatus.options[4].textContent = t('空闲', 'Idle');
+    els.refresh.textContent = t('刷新', 'Refresh');
+  }
+
+  function setError(message) {
+    state.err = message || null;
+    if (message) { els.err.hidden = false; els.err.textContent = message; }
+    else { els.err.hidden = true; els.err.textContent = ''; }
+  }
+
+  function countStatus(s) {
+    var c = { running: 0, waiting: 0, error: 0, idle: 0, unread: 0 };
+    for (var i = 0; i < s.length; i++) {
+      var x = s[i];
+      if (c[x.status] != null) c[x.status]++;
+      if (x.unread) c.unread++;
+    }
+    return c;
+  }
+
+  function fmtTime(ms) {
+    if (!ms) return '';
+    var d = new Date(ms);
+    var now = Date.now();
+    var diff = Math.max(0, Math.round((now - ms) / 60000));
+    if (diff < 1) return t('刚刚', 'just now');
+    if (diff < 60) return t(diff + ' 分钟前', diff + 'm ago');
+    if (diff < 1440) return t(Math.round(diff / 60) + ' 小时前', Math.round(diff / 60) + 'h ago');
+    return d.toLocaleDateString(ZH ? 'zh-CN' : 'en-US', { month: 'numeric', day: 'numeric' });
+  }
+
+  function render() {
+    var s = state.sessions.slice();
+    if (state.agent) s = s.filter(function (x) { return x.agent === state.agent; });
+    if (state.status) s = s.filter(function (x) { return x.status === state.status; });
+    s.sort(function (a, b) {
+      var rank = { running: 0, waiting: 1, error: 2, idle: 3 };
+      var ra = rank[a.status] == null ? 9 : rank[a.status];
+      var rb = rank[b.status] == null ? 9 : rank[b.status];
+      if (ra !== rb) return ra - rb;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+
+    var all = countStatus(state.sessions);
+    els.nRun.textContent = String(all.running);
+    els.nWait.textContent = String(all.waiting);
+    els.nErr.textContent = String(all.error);
+    els.nUnread.textContent = String(all.unread);
+
+    if (space.ui && space.ui.status) {
+      space.ui.status(t('运行 ' + all.running + ' · 未读 ' + all.unread, 'Run ' + all.running + ' · Unread ' + all.unread),
+        t('运行中 ' + all.running + ' · 等待中 ' + all.waiting + ' · 未读 ' + all.unread,
+          'Running ' + all.running + ' · Waiting ' + all.waiting + ' · Unread ' + all.unread));
+    }
+
+    if (state.updatedAt) {
+      els.updated.textContent = t('更新于 ' + new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), 'Updated ' + new Date(state.updatedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
+    }
+
+    var html = '';
+    for (var i = 0; i < s.length; i++) {
+      var x = s[i];
+      var status = x.status || 'idle';
+      var tag = '<span class="tag ' + status + '">' + (STATUS_LABEL[status] || status) + '</span>';
+      if (x.unread) tag += '<span class="tag unread">' + t('未读', 'Unread') + '</span>';
+      if (x.activity) tag += '<span class="tag">' + (ACT_LABEL[x.activity] || x.activity) + '</span>';
+      var meta = [x.agent, x.folder, x.assistant && x.assistant.name ? x.assistant.name : '', fmtTime(x.updatedAt)].filter(Boolean).join(' · ');
+      html += '<button type="button" class="row" data-key="' + esc(x.key) + '">' +
+        '<span class="dot ' + status + '"></span>' +
+        '<span style="min-width:0"><span class="title">' + esc(x.title || t('未命名会话', 'Untitled session')) + '</span><br><span class="meta">' + esc(meta) + '</span></span>' +
+        '<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + tag + '</span>' +
+        '</button>';
+    }
+    if (!html) html = '<div class="empty">' + t('没有符合条件的会话。', 'No sessions match.') + '</div>';
+    els.list.innerHTML = html;
+  }
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function refreshAgentOptions() {
+    var seen = {};
+    var cur = state.agent;
+    for (var i = 0; i < state.sessions.length; i++) seen[state.sessions[i].agent] = true;
+    var agents = Object.keys(seen).sort();
+    while (els.filterAgent.options.length > 1) els.filterAgent.remove(1);
+    for (var j = 0; j < agents.length; j++) {
+      var o = document.createElement('option');
+      o.value = agents[j]; o.textContent = agents[j];
+      els.filterAgent.appendChild(o);
+    }
+    if (cur && seen[cur]) els.filterAgent.value = cur;
+    else if (cur && !seen[cur]) { state.agent = ''; els.filterAgent.value = ''; }
+  }
+
+  var busy = false;
+  function refresh() {
+    if (busy) return;
+    busy = true;
+    space.sessions.list({ limit: 100 }).then(function (res) {
+      var data = (res && res.data) || res || {};
+      state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+      state.updatedAt = Date.now();
+      setError(null);
+      refreshAgentOptions();
+      render();
+    }).catch(function (e) {
+      setError(t('读取会话失败：', 'Could not read sessions: ') + (e && (e.message || e.code) || e));
+    }).then(function () { busy = false; });
+  }
+
+  els.refresh.addEventListener('click', refresh);
+  els.filterAgent.addEventListener('change', function () { state.agent = els.filterAgent.value; render(); });
+  els.filterStatus.addEventListener('change', function () { state.status = els.filterStatus.value; render(); });
+  els.list.addEventListener('click', function (ev) {
+    var row = ev.target.closest ? ev.target.closest('.row') : null;
+    if (!row) return;
+    var key = row.getAttribute('data-key');
+    if (key && space.ui && space.ui.openSession) space.ui.openSession(key);
+  });
+
+  applyLocale();
+  if (space.ui && space.ui.onLocale) space.ui.onLocale(applyLocale);
+  if (space.sessions && space.sessions.watch) space.sessions.watch(function () { refresh(); });
+  refresh();
+  setInterval(refresh, 15000);
+})();
+</script>
+</body>
+</html>

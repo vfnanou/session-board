@@ -1,0 +1,29 @@
+{
+  "name": "session-board",
+  "version": "1.0.0",
+  "description": "A read-only board of your Mira sessions: what is running, what waits for you, and what is unread.",
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "displayName": "Session Board",
+      "displayNameZh": "会话看板",
+      "category": "productivity",
+      "engines": ">=0.0.931",
+      "permissions": [
+        "session:read",
+        "session:activity"
+      ],
+      "contributes": {
+        "apps": [
+          {
+            "id": "board",
+            "title": "Session Board",
+            "titleZh": "会话看板",
+            "ui": "pro.mira/ui/board.html",
+            "status": true
+          }
+        ]
+      }
+    }
+  }
+}
