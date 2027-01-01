@@ -122,15 +122,99 @@
     .when { display: none; }
   }
   @media (prefers-reduced-motion: reduce) { .av i.running::after, .icon-btn.spin svg { animation: none; } }
+
+  [hidden] { display: none !important; }
+  body.quick .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body.quick .stat span { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+  /* View tabs (board / report) */
+  .tabs { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--sb-border); border-radius: 9px; background: var(--sb-soft); }
+  .tabs button, .seg button { border: 0; background: none; cursor: pointer; padding: 3px 10px; border-radius: 7px; color: var(--sb-muted); font-size: 12.5px; white-space: nowrap; }
+  .tabs button[aria-selected="true"], .seg button[aria-selected="true"] { background: var(--sb-card); color: var(--sb-fg); box-shadow: 0 0 0 1px var(--sb-border); font-weight: 600; }
+  .tabs button:focus-visible, .seg button:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .stat:focus-visible, .group-head:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: 1px; }
+  body.quick .tabs { display: none; }
+
+  /* Focus banner (opened from an Inbox notice) */
+  .focus { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; margin-bottom: 12px; border: 1px solid color-mix(in srgb, var(--sb-wait) 45%, transparent); background: color-mix(in srgb, var(--sb-wait) 9%, var(--sb-card)); border-radius: 10px; }
+  .focus .ft { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .focus.gone { border-color: var(--sb-border); background: var(--sb-soft); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--sb-border); border-radius: 8px; background: var(--sb-card); cursor: pointer; white-space: nowrap; font-size: 12.5px; }
+  .btn:hover { background: var(--sb-soft); }
+  .btn:disabled { opacity: .5; cursor: default; background: var(--sb-card); }
+  .btn.primary { background: var(--sb-accent); border-color: var(--sb-accent); color: var(--primary-foreground, #fff); }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn svg { width: 14px; height: 14px; }
+  .x { width: 26px; height: 26px; display: grid; place-items: center; border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--sb-muted); flex: none; }
+  .x:hover { background: var(--sb-soft); }
+  .x svg { width: 14px; height: 14px; }
+
+  /* Report */
+  .rep-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .seg { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--sb-border); border-radius: 9px; background: var(--sb-soft); }
+  .rep-range { color: var(--sb-muted); font-size: 12px; }
+  .rep-actions { display: flex; gap: 6px; margin-left: auto; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .tile { position: relative; padding: 10px 12px; border: 1px solid var(--sb-border); border-radius: var(--sb-radius); background: var(--sb-card); overflow: hidden; }
+  .tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c, var(--sb-accent)); opacity: .9; }
+  .tile b { display: block; font-size: 20px; line-height: 1.15; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile span { color: var(--sb-muted); font-size: 12px; }
+  .tile.zero b { color: var(--sb-muted); }
+  .tile.t-start { --c: var(--sb-accent); } .tile.t-done { --c: var(--sb-run); } .tile.t-err { --c: var(--sb-err); } .tile.t-time { --c: var(--sb-wait); }
+  .involved { color: var(--sb-muted); font-size: 12px; margin: 0 2px 12px; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--sb-border); border-radius: var(--sb-radius); background: var(--sb-card); overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0; padding: 9px 12px 7px; font-size: 12px; font-weight: 600; color: var(--sb-muted); letter-spacing: .02em; border-bottom: 1px solid var(--sb-border); }
+  .card.wide { grid-column: 1 / -1; }
+  table.t { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 6px 10px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.t th { font-size: 11.5px; font-weight: 500; color: var(--sb-muted); }
+  table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t col.n { width: 50px; } table.t col.tm { width: 92px; }
+  :lang(en) table.t col.n { width: 46px; } :lang(en) table.t col.tm { width: 66px; }
+  table.t tr + tr td { border-top: 1px solid var(--sb-border); }
+  table.t td.z { color: var(--sb-muted); }
+  .lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 7px 12px; border: 0; background: none; text-align: left; cursor: pointer; }
+  .lrow + .lrow { border-top: 1px solid var(--sb-border); }
+  .lrow:hover { background: var(--sb-soft); }
+  .lrow:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: -2px; }
+  .lrow .lt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 540; }
+  .lrow .lm { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sb-muted); font-size: 12px; }
+  .lrow .lv { font-variant-numeric: tabular-nums; color: var(--sb-muted); font-size: 12px; white-space: nowrap; text-align: right; }
+  .lrow .lv.now { color: var(--sb-wait); font-weight: 600; }
+  .card .none { padding: 14px 12px; color: var(--sb-muted); font-size: 12px; }
+  .card .more-line { padding: 6px 12px 9px; color: var(--sb-muted); font-size: 12px; border-top: 1px solid var(--sb-border); }
+  .note { margin: 14px 2px 0; color: var(--sb-muted); font-size: 11.5px; line-height: 1.55; }
+
+  /* Copy fallback */
+  .modal { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, #000 35%, transparent); z-index: 10; }
+  .modal[hidden] { display: none; }
+  .modal .box { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sb-border); border-radius: 12px; background: var(--sb-card); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .modal .mh { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .modal .mh span { flex: 1; }
+  .modal textarea { width: 100%; min-height: 240px; resize: vertical; padding: 8px; border: 1px solid var(--sb-border); border-radius: 8px; background: var(--sb-bg); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  @media (max-width: 560px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    table.t th, table.t td { padding: 6px 8px; }
+    table.t col.n { width: 44px; }
+    #updated { display: none; }
+    .rep-actions { margin-left: 0; width: 100%; }
+    .rep-actions .btn { flex: 1; justify-content: center; }
+  }
 </style>
 </head>
 <body class="quick">
 <div class="wrap">
   <header>
     <h1 id="title">会话看板</h1>
+    <div class="tabs" id="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-board" data-view="board" aria-selected="true" aria-controls="view-board">看板</button>
+      <button type="button" role="tab" id="tab-report" data-view="report" aria-selected="false" aria-controls="view-report" tabindex="-1">报告</button>
+    </div>
     <span id="updated" class="sub" aria-live="polite"></span>
     <span class="spacer"></span>
-    <button id="bell" class="icon-btn" type="button" aria-pressed="true" title="状态变化提醒">
+    <button id="bell" class="icon-btn" type="button" aria-pressed="true" title="提醒">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
     </button>
     <button id="refresh" class="icon-btn" type="button" title="刷新">
@@ -138,45 +222,303 @@
     </button>
   </header>
 
-  <div class="stats" id="stats" role="group">
-    <button type="button" class="stat" data-status="attention" aria-pressed="false"><b id="n-attn">0</b><span data-i18n="attention">等你处理</span></button>
-    <button type="button" class="stat" data-status="running" aria-pressed="false"><b id="n-run">0</b><span data-i18n="running">运行中</span></button>
-    <button type="button" class="stat" data-status="error" aria-pressed="false"><b id="n-err">0</b><span data-i18n="error">出错</span></button>
-    <button type="button" class="stat" data-status="unread" aria-pressed="false"><b id="n-unread">0</b><span data-i18n="unread">未读</span></button>
-  </div>
-
-  <div class="toolbar">
-    <label class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题或文件夹">
-      <kbd>/</kbd>
-    </label>
-    <select id="filter-agent"><option value="">全部智能体</option></select>
-    <select id="group-by">
-      <option value="attention">按紧急程度</option>
-      <option value="folder">按文件夹</option>
-      <option value="agent">按智能体</option>
-      <option value="none">不分组</option>
-    </select>
-  </div>
-
   <div id="err" class="err" role="alert" hidden></div>
-  <div id="list"></div>
-  <button id="more" class="more" type="button" hidden></button>
-  <div class="foot" id="foot"></div>
+
+  <section id="view-board" role="tabpanel" aria-labelledby="tab-board">
+    <div id="focus" class="focus" role="status" hidden>
+      <span class="ft" id="focus-text"></span>
+      <button id="focus-open" class="btn primary" type="button">打开会话</button>
+      <button id="focus-close" class="x" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+
+    <div class="stats" id="stats" role="group">
+      <button type="button" class="stat" data-status="attention" aria-pressed="false"><b id="n-attn">0</b><span data-i18n="attention">等你处理</span></button>
+      <button type="button" class="stat" data-status="running" aria-pressed="false"><b id="n-run">0</b><span data-i18n="running">运行中</span></button>
+      <button type="button" class="stat" data-status="error" aria-pressed="false"><b id="n-err">0</b><span data-i18n="error">出错</span></button>
+      <button type="button" class="stat" data-status="unread" aria-pressed="false"><b id="n-unread">0</b><span data-i18n="unread">未读</span></button>
+    </div>
+
+    <div class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题或文件夹">
+        <kbd>/</kbd>
+      </label>
+      <select id="filter-agent"><option value="">全部智能体</option></select>
+      <select id="group-by">
+        <option value="attention">按紧急程度</option>
+        <option value="folder">按文件夹</option>
+        <option value="agent">按智能体</option>
+        <option value="none">不分组</option>
+      </select>
+    </div>
+
+    <div id="list"></div>
+    <button id="more" class="more" type="button" hidden></button>
+    <div class="foot" id="foot"></div>
+  </section>
+
+  <section id="view-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+    <div class="rep-bar">
+      <div class="seg" id="range" role="tablist">
+        <button type="button" role="tab" data-range="today" aria-selected="true">今日</button>
+        <button type="button" role="tab" data-range="week" aria-selected="false" tabindex="-1">本周</button>
+      </div>
+      <span class="rep-range" id="rep-range"></span>
+      <div class="rep-actions">
+        <button id="rep-copy" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>复制 Markdown</span></button>
+        <button id="rep-fill" class="btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg><span>填入输入框</span></button>
+      </div>
+    </div>
+    <div id="rep-body"></div>
+    <p class="note" id="rep-note"></p>
+  </section>
 </div>
+
+<div class="modal" id="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="mh"><span id="modal-title">手动复制</span><button id="modal-close" class="x" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <textarea id="modal-text" readonly spellcheck="false"></textarea>
+  </div>
+</div>
+<script>
+/* Session Board core: pure logic, no DOM, no space. Exposed as SBCore. */
+var SBCore = (function () {
+  'use strict';
+  var MIN = 60000, HOUR = 3600000, DAY = 86400000;
+  var C = {
+    RUN_CAP_MS: 2 * MIN,        // most run time credited for one gap between two observations
+    WAIT_REMIND_MS: 10 * MIN,   // waiting this long posts an Inbox notice
+    WAIT_MAX_AGE_MS: 24 * HOUR, // an older waiting spell is not reminded about
+    NOTICE_BUDGET: 20,          // new notices per hour (Mira's limit)
+    NOTICE_BURST: 5,            // new notices per pass, the rest next pass
+    MAX_SESSIONS_PER_DAY: 200,
+    KEEP_DAYS: 21
+  };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(ms) { var d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseDay(k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); }
+  // Days from Monday of this week up to today (local time), oldest first.
+  function weekDays(ms) {
+    var d = new Date(ms); d.setHours(12, 0, 0, 0);
+    var back = (d.getDay() + 6) % 7, out = [];
+    for (var i = back; i >= 0; i--) out.push(dayKey(d.getTime() - i * DAY));
+    return out;
+  }
+  function cut(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  function newDay(date) { return { v: 1, date: date, s: {} }; }
+  function normDay(raw, date) {
+    var d = newDay(date);
+    if (!raw || typeof raw !== 'object' || !raw.s || typeof raw.s !== 'object') return d;
+    for (var k in raw.s) {
+      var r = raw.s[k];
+      if (!r || typeof r !== 'object') continue;
+      d.s[k] = { t: String(r.t || ''), a: String(r.a || ''), f: String(r.f || ''), st: +r.st || 0, fi: +r.fi || 0, er: +r.er || 0, r: +r.r || 0, w: +r.w || 0 };
+    }
+    return d;
+  }
+  function rec(day, x) {
+    var r = day.s[x.key];
+    if (!r) {
+      var keys = Object.keys(day.s);
+      if (keys.length >= C.MAX_SESSIONS_PER_DAY) {
+        // drop the quietest record to stay small
+        var low = null, lowScore = Infinity;
+        for (var i = 0; i < keys.length; i++) {
+          var o = day.s[keys[i]], sc = o.st + o.fi + o.er + o.r / MIN + o.w / MIN;
+          if (sc < lowScore) { lowScore = sc; low = keys[i]; }
+        }
+        if (low) delete day.s[low];
+      }
+      r = day.s[x.key] = { t: '', a: '', f: '', st: 0, fi: 0, er: 0, r: 0, w: 0 };
+    }
+    if (x.title) r.t = cut(x.title, 80);
+    if (x.agent) r.a = cut(x.agent, 40);
+    if (x.folder) r.f = cut(x.folder, 60);
+    return r;
+  }
+  // One observed status change of a session. `was` is null for a session seen for the first time.
+  // Returns the kind counted: 'start' | 'finish' | 'fail' | null.
+  function transition(day, x, was, s) {
+    if (was === s) return null;
+    if (s === 'running' && was !== 'waiting') { rec(day, x).st++; return 'start'; }
+    if (s === 'waiting' && was == null) { rec(day, x).st++; return 'start'; }
+    if (s === 'idle' && (was === 'running' || was === 'waiting')) { rec(day, x).fi++; return 'finish'; }
+    if (s === 'error') { rec(day, x).er++; return 'fail'; }
+    return null;
+  }
+  function addRun(day, x, ms) { if (ms > 0) rec(day, x).r += Math.min(ms, C.RUN_CAP_MS); }
+  function noteWait(day, x, ms) { if (ms > 0) { var r = rec(day, x); if (ms > r.w) r.w = Math.round(ms); } }
+
+  // Fold day records into one report. `live` maps session key -> current status (for "still waiting").
+  function aggregate(days, live, labels) {
+    labels = labels || {};
+    var agg = { started: 0, finished: 0, failed: 0, runMs: 0, sessions: 0, agents: [], folders: [], waits: [], done: [], failedList: [], days: 0 };
+    var per = {}, ag = {}, fo = {};
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i]; if (!d || !d.s) continue;
+      var any = false;
+      for (var k in d.s) {
+        var r = d.s[k];
+        if (!(r.st || r.fi || r.er || r.r || r.w)) continue;
+        any = true;
+        var p = per[k] || (per[k] = { key: k, t: '', a: '', f: '', st: 0, fi: 0, er: 0, r: 0, w: 0 });
+        if (r.t) p.t = r.t; if (r.a) p.a = r.a; if (r.f) p.f = r.f;
+        p.st += r.st; p.fi += r.fi; p.er += r.er; p.r += r.r; if (r.w > p.w) p.w = r.w;
+      }
+      if (any) agg.days++;
+    }
+    function bump(map, name, p) {
+      var g = map[name] || (map[name] = { name: name, sessions: 0, started: 0, finished: 0, failed: 0, runMs: 0 });
+      g.sessions++; g.started += p.st; g.finished += p.fi; g.failed += p.er; g.runMs += p.r;
+    }
+    for (var key in per) {
+      var q = per[key];
+      agg.sessions++; agg.started += q.st; agg.finished += q.fi; agg.failed += q.er; agg.runMs += q.r;
+      bump(ag, q.a || labels.noAgent || '?', q);
+      bump(fo, q.f || labels.noFolder || '-', q);
+      if (q.w > 0) agg.waits.push({ key: key, title: q.t, agent: q.a, folder: q.f, ms: q.w, now: !!(live && live[key] === 'waiting') });
+      if (q.fi) agg.done.push({ key: key, title: q.t, agent: q.a, folder: q.f, n: q.fi, runMs: q.r });
+      if (q.er) agg.failedList.push({ key: key, title: q.t, agent: q.a, folder: q.f, n: q.er });
+    }
+    function byWork(a, b) { return (b.finished + b.failed + b.started) - (a.finished + a.failed + a.started) || b.runMs - a.runMs || b.sessions - a.sessions || (a.name < b.name ? -1 : 1); }
+    agg.agents = Object.keys(ag).map(function (n) { return ag[n]; }).sort(byWork);
+    agg.folders = Object.keys(fo).map(function (n) { return fo[n]; }).sort(byWork);
+    agg.waits.sort(function (a, b) { return b.ms - a.ms; });
+    agg.waits = agg.waits.slice(0, 5);
+    agg.done.sort(function (a, b) { return b.n - a.n || b.runMs - a.runMs; });
+    agg.failedList.sort(function (a, b) { return b.n - a.n; });
+    return agg;
+  }
+
+  function fmtDur(ms, zh) {
+    var m = Math.round(Math.max(0, ms) / MIN);
+    if (m < 1) return zh ? '不到 1 分钟' : '<1m';
+    var h = Math.floor(m / 60); m = m % 60;
+    if (zh) return h ? (h + ' 小时' + (m ? ' ' + m + ' 分' : '')) : (m + ' 分钟');
+    return h ? (h + 'h' + (m ? ' ' + m + 'm' : '')) : (m + 'm');
+  }
+
+  function mdCell(s) { return String(s == null ? '' : s).replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' '); }
+  // Markdown of a report. L: labels (see I18N.*.rep), meta: { title, range, zh }
+  function toMarkdown(agg, L, meta) {
+    var zh = !!meta.zh, lines = [], d = function (ms) { return fmtDur(ms, zh); };
+    var sep = zh ? ' · ' : ' · ';
+    lines.push('## ' + meta.title + sep + meta.range);
+    lines.push('');
+    if (!agg.sessions) { lines.push(L.mdEmpty); return lines.join('\n'); }
+    lines.push('- ' + [L.started + ' ' + agg.started, L.finished + ' ' + agg.finished, L.failed + ' ' + agg.failed, L.involved.replace('{n}', agg.sessions)].join(sep));
+    lines.push('- ' + L.runTime + ' ≈ ' + d(agg.runMs) + (zh ? '' : ' ') + L.mdApprox);
+    function table(head, rows) {
+      lines.push('');
+      lines.push('### ' + head);
+      lines.push('');
+      lines.push('| ' + [head === L.byAgent ? L.colAgent : L.colFolder, L.colSessions, L.finished, L.failed, L.runTime + '≈'].join(' | ') + ' |');
+      lines.push('|---|--:|--:|--:|--:|');
+      rows.slice(0, 12).forEach(function (g) { lines.push('| ' + [mdCell(g.name), g.sessions, g.finished, g.failed, g.runMs ? d(g.runMs) : '–'].join(' | ') + ' |'); });
+    }
+    table(L.byAgent, agg.agents);
+    table(L.byFolder, agg.folders);
+    function who(x) { var w = [x.agent, x.folder].filter(Boolean).join(' · '); return w ? '（' + w + '）' : ''; }
+    if (!zh) who = function (x) { var w = [x.agent, x.folder].filter(Boolean).join(' · '); return w ? ' (' + w + ')' : ''; };
+    if (agg.waits.length) {
+      lines.push(''); lines.push('### ' + L.longestWaits); lines.push('');
+      agg.waits.forEach(function (w, i) { lines.push((i + 1) + '. ' + mdCell(w.title || L.untitled) + who(w) + ' — ' + d(w.ms) + (w.now ? ' ' + L.stillWaiting : '')); });
+    }
+    if (agg.done.length) {
+      lines.push(''); lines.push('### ' + L.doneList); lines.push('');
+      agg.done.slice(0, 15).forEach(function (x) { lines.push('- ' + mdCell(x.title || L.untitled) + who(x) + (x.n > 1 ? ' ×' + x.n : '')); });
+      if (agg.done.length > 15) lines.push('- ' + L.andMore.replace('{n}', agg.done.length - 15));
+    }
+    if (agg.failedList.length) {
+      lines.push(''); lines.push('### ' + L.failedList); lines.push('');
+      agg.failedList.slice(0, 10).forEach(function (x) { lines.push('- ' + mdCell(x.title || L.untitled) + who(x) + (x.n > 1 ? ' ×' + x.n : '')); });
+    }
+    return lines.join('\n');
+  }
+
+  /* ---------- Inbox reminders ---------- */
+  function hash(s) { var h = 0x811c9dc5; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+  function noticeKey(sessKey) {
+    sessKey = String(sessKey);
+    return 'wait:' + (/^[A-Za-z0-9._:-]{1,60}$/.test(sessKey) ? sessKey : 'h' + hash(sessKey) + sessKey.length.toString(36));
+  }
+  function normNotices(raw, now) {
+    var st = { v: 1, posted: {}, log: [] };
+    if (raw && typeof raw === 'object') {
+      if (raw.posted && typeof raw.posted === 'object') {
+        for (var k in raw.posted) { var p = raw.posted[k]; if (p && typeof p === 'object' && typeof p.k === 'string') st.posted[k] = { k: p.k, at: +p.at || 0, spell: +p.spell || 0 }; }
+      }
+      if (Array.isArray(raw.log)) st.log = raw.log.map(Number).filter(function (t) { return t > now - HOUR && t <= now + MIN; }).slice(-50);
+    }
+    return st;
+  }
+  // Decide what to post and what to take away.
+  // sessions: current list; statusOf(x); since: key -> {s, t}; st: normNotices(); opts: { now, enabled }
+  // Returns { put: [{ x, spell }], done: [sessKey] } — the caller applies them and records the results.
+  function planNotices(sessions, statusOf, since, st, opts) {
+    var now = opts.now, byKey = {}, plan = { put: [], done: [], deferred: 0 };
+    for (var i = 0; i < sessions.length; i++) byKey[sessions[i].key] = sessions[i];
+    for (var k in st.posted) {
+      var x = byKey[k], rc = since[k];
+      if (!x || statusOf(x) !== 'waiting' || !rc || rc.s !== 'waiting' || (st.posted[k].spell && rc.t !== st.posted[k].spell)) plan.done.push(k);
+    }
+    if (!opts.enabled) return plan;
+    var cands = [];
+    for (var j = 0; j < sessions.length; j++) {
+      var y = sessions[j], r = since[y.key];
+      if (statusOf(y) !== 'waiting' || !r || r.s !== 'waiting' || st.posted[y.key]) continue;
+      var held = now - r.t;
+      if (held >= C.WAIT_REMIND_MS && held <= C.WAIT_MAX_AGE_MS) cands.push({ x: y, spell: r.t });
+    }
+    cands.sort(function (a, b) { return a.spell - b.spell; });
+    var room = Math.max(0, Math.min(C.NOTICE_BURST, C.NOTICE_BUDGET - st.log.length));
+    plan.put = cands.slice(0, room);
+    plan.deferred = cands.length - plan.put.length;
+    return plan;
+  }
+  // The notice for one session. N: notice labels; fmtTime(ms) -> "14:05"
+  function noticeFor(x, spell, N, fmtTime, zh, now) {
+    var t = x.title || N.untitled;
+    var mins = Math.max(10, Math.floor((now - spell) / MIN));
+    var title = N.title.replace('{t}', cut(t, 60 - N.title.length + 3));
+    if (title.length > 60) title = cut(title, 60);
+    var bits = [x.agent, x.folder, x.assistant && x.assistant.name].filter(Boolean);
+    var summary = (bits.length ? bits.join(' · ') + (zh ? '。' : '. ') : '') + N.summary.replace('{time}', fmtTime(spell)).replace('{m}', mins);
+    return { key: noticeKey(x.key), type: 'todo', label: N.label, title: title, summary: cut(summary, 200), page: 'board', command: 'session:' + x.key };
+  }
+  function parseCommand(cmd) {
+    if (cmd && typeof cmd === 'object') cmd = cmd.command || cmd.id || cmd.value || '';
+    cmd = String(cmd || '');
+    return cmd.indexOf('session:') === 0 ? cmd.slice(8) : null;
+  }
+
+  return {
+    C: C, dayKey: dayKey, parseDay: parseDay, weekDays: weekDays, cut: cut,
+    newDay: newDay, normDay: normDay, transition: transition, addRun: addRun, noteWait: noteWait,
+    aggregate: aggregate, fmtDur: fmtDur, toMarkdown: toMarkdown,
+    noticeKey: noticeKey, normNotices: normNotices, planNotices: planNotices, noticeFor: noticeFor, parseCommand: parseCommand
+  };
+})();
+if (typeof module !== 'undefined') module.exports = SBCore;
+</script>
 <script>
 (function () {
   'use strict';
   var api = (typeof space !== 'undefined' && space) || window.space || {};
   var MODE = document.body.classList.contains('quick') ? 'quick' : 'app';
   var POLL_MS = 15000, DEBOUNCE_MS = 300, STALE_MIN = 10, QUICK_MAX = 8, STATUS_GAP_MS = 2100;
+  var TICK_MS = 30000, LEAD_STALE_MS = 75000, DAY_SAVE_MS = 4000;
   var RANK = { error: 0, waiting: 1, running: 2, idle: 3 };
+  var Core = SBCore;
 
   var I18N = {
     zh: {
       board: '会话看板', quick: '待处理会话', running: '运行中', waiting: '等待中', error: '出错', idle: '空闲', unread: '未读', attention: '等你处理',
-      allAgents: '全部智能体', search: '搜索标题或文件夹', refresh: '刷新', bellOn: '状态变化提醒：开', bellOff: '状态变化提醒：关',
+      allAgents: '全部智能体', search: '搜索标题或文件夹', refresh: '刷新',
+      bellOn: '提醒：开（状态变化弹出提示；等你超过 10 分钟的会话进收件箱）', bellOff: '提醒：关',
       gAttention: '按紧急程度', gFolder: '按文件夹', gAgent: '按智能体', gNone: '不分组',
       secPinned: '已置顶', secAttention: '等你处理', secRunning: '运行中', secUnread: '刚完成 · 未读', secRest: '其他', secAll: '全部会话', noFolder: '无文件夹', noAgent: '未知',
       untitled: '未命名会话', loading: '正在读取会话…', none: '没有符合条件的会话', noneSub: '换个筛选条件试试', allClear: '都处理完了', allClearSub: '没有等你处理或出错的会话',
@@ -185,11 +527,27 @@
       pin: '置顶', unpin: '取消置顶', moreN: '显示其余 {n} 个', open: '打开',
       keys: ['<kbd>/</kbd> 搜索', '<kbd>↑</kbd><kbd>↓</kbd> 选择', '<kbd>Enter</kbd> 打开', '<kbd>P</kbd> 置顶'],
       tWait: '「{t}」在等你', tErr: '「{t}」出错了', tDone: '「{t}」完成了',
-      act: { thinking: '思考', files: '读写文件', command: '执行命令', search: '搜索', web: '网页', tool: '工具', agents: '子智能体', other: '其他' }
+      act: { thinking: '思考', files: '读写文件', command: '执行命令', search: '搜索', web: '网页', tool: '工具', agents: '子智能体', other: '其他' },
+      tabBoard: '看板', tabReport: '报告', views: '视图',
+      focusWait: '「{t}」已等你 {d}', focusNow: '「{t}」现在：{s}', focusGone: '这个会话已不在列表里了', openIt: '打开会话', close: '关闭',
+      rep: {
+        today: '今日', week: '本周', titleToday: '今日工作报告', titleWeek: '本周工作报告',
+        started: '开始', finished: '完成', failed: '出错', runTime: '运行时长', involved: '涉及 {n} 个会话',
+        byAgent: '按智能体', byFolder: '按文件夹', colAgent: '智能体', colFolder: '文件夹', colSessions: '会话',
+        longestWaits: '等待最久', stillWaiting: '（仍在等）', stillShort: '仍在等', doneList: '完成的会话', failedList: '出错的会话', andMore: '另有 {n} 个',
+        mdApprox: '（估算，仅统计看板或快速查看开着时观察到的运行）', mdEmpty: '还没有记录到会话活动。',
+        copy: '复制 Markdown', fill: '填入输入框', copied: '报告已复制为 Markdown', filled: '报告已填入输入框', fillFail: '没有可以填入的输入框：先打开一个会话或聊天',
+        manual: '复制被拦截了：请全选后按 Ctrl+C / ⌘C', emptyT: '还没有记录', emptyS: '看板或快速查看开着时，会话的开始、完成、出错和等待会被记下来，报告就从这里长出来。',
+        noneWaits: '这段时间没有等待记录', noneDone: '这段时间还没有完成的会话',
+        note: '运行时长是估算值：只统计看板或快速查看开着时观察到的「运行中」时间，页面关着时不计。统计只存在你自己的插件存储里，保留 21 天。',
+        daysRec: '记录了 {n} 天', untitled: '未命名会话', thS: '会话', thDone: '完成', thFail: '出错', thTime: '时长≈'
+      },
+      notice: { label: '等你处理', title: '「{t}」等你 10 分钟以上', summary: '从 {time} 起在等你，已等 {m} 分钟。点开直接跳到会话看板里的它。', untitled: '未命名会话' }
     },
     en: {
       board: 'Session Board', quick: 'Sessions to handle', running: 'Running', waiting: 'Waiting', error: 'Error', idle: 'Idle', unread: 'Unread', attention: 'Needs you',
-      allAgents: 'All agents', search: 'Search title or folder', refresh: 'Refresh', bellOn: 'Status alerts: on', bellOff: 'Status alerts: off',
+      allAgents: 'All agents', search: 'Search title or folder', refresh: 'Refresh',
+      bellOn: 'Alerts on (toasts on status changes; Inbox notice when a session waits over 10 min)', bellOff: 'Alerts off',
       gAttention: 'By urgency', gFolder: 'By folder', gAgent: 'By agent', gNone: 'No grouping',
       secPinned: 'Pinned', secAttention: 'Needs you', secRunning: 'Running', secUnread: 'Just finished · unread', secRest: 'Others', secAll: 'All sessions', noFolder: 'No folder', noAgent: 'Unknown',
       untitled: 'Untitled session', loading: 'Loading sessions…', none: 'No sessions match', noneSub: 'Try another filter', allClear: 'All clear', allClearSub: 'Nothing is waiting on you or failing',
@@ -198,7 +556,22 @@
       pin: 'Pin', unpin: 'Unpin', moreN: 'Show {n} more', open: 'Open',
       keys: ['<kbd>/</kbd> search', '<kbd>↑</kbd><kbd>↓</kbd> select', '<kbd>Enter</kbd> open', '<kbd>P</kbd> pin'],
       tWait: '"{t}" is waiting for you', tErr: '"{t}" failed', tDone: '"{t}" finished',
-      act: { thinking: 'Thinking', files: 'Files', command: 'Command', search: 'Search', web: 'Web', tool: 'Tool', agents: 'Sub-agents', other: 'Other' }
+      act: { thinking: 'Thinking', files: 'Files', command: 'Command', search: 'Search', web: 'Web', tool: 'Tool', agents: 'Sub-agents', other: 'Other' },
+      tabBoard: 'Board', tabReport: 'Report', views: 'Views',
+      focusWait: '"{t}" has waited {d}', focusNow: '"{t}" is now: {s}', focusGone: 'That session is no longer in the list', openIt: 'Open session', close: 'Close',
+      rep: {
+        today: 'Today', week: 'This week', titleToday: 'Work report · today', titleWeek: 'Work report · this week',
+        started: 'Started', finished: 'Finished', failed: 'Failed', runTime: 'Run time', involved: '{n} sessions',
+        byAgent: 'By agent', byFolder: 'By folder', colAgent: 'Agent', colFolder: 'Folder', colSessions: 'Sessions',
+        longestWaits: 'Longest waits', stillWaiting: '(still waiting)', stillShort: 'still waiting', doneList: 'Finished sessions', failedList: 'Failed sessions', andMore: '{n} more',
+        mdApprox: '(approximate: only what was seen while the board or quick view was open)', mdEmpty: 'No session activity recorded yet.',
+        copy: 'Copy Markdown', fill: 'Fill composer', copied: 'Report copied as Markdown', filled: 'Report put in the composer', fillFail: 'No composer to fill: open a session or chat first',
+        manual: 'Copy was blocked: select all and press Ctrl+C / ⌘C', emptyT: 'Nothing recorded yet', emptyS: 'While the board or quick view is open, sessions starting, finishing, failing and waiting are recorded, and the report grows from here.',
+        noneWaits: 'No waits recorded in this period', noneDone: 'No finished sessions yet in this period',
+        note: 'Run time is approximate: only time seen "running" while the board or quick view was open counts. The numbers stay in your own plugin storage for 21 days.',
+        daysRec: '{n} days recorded', untitled: 'Untitled session', thS: 'Sess.', thDone: 'Done', thFail: 'Fail', thTime: 'Time≈'
+      },
+      notice: { label: 'Waiting', title: '"{t}" has waited 10+ min', summary: 'Waiting for you since {time} ({m} min). Open it to jump to the session on Session Board.', untitled: 'Untitled session' }
     }
   };
 
@@ -210,33 +583,47 @@
     agent: '', status: '', q: '', groupBy: 'attention',
     pins: {}, collapsed: { rest: true }, bell: true,
     since: {},   // key -> { s: status, t: ms } first time we saw it in this status
-    sel: null
+    sel: null,
+    view: 'board', range: 'today', focusKey: null
   };
   var L = I18N.zh, LOCALE = 'zh-CN', ZH = true;
   var $ = function (id) { return document.getElementById(id); };
   var els = {
     title: $('title'), list: $('list'), err: $('err'), updated: $('updated'), refresh: $('refresh'), bell: $('bell'),
     stats: $('stats'), q: $('q'), agent: $('filter-agent'), groupBy: $('group-by'), foot: $('foot'), more: $('more'),
-    n: { attention: $('n-attn'), running: $('n-run'), error: $('n-err'), unread: $('n-unread') }
+    n: { attention: $('n-attn'), running: $('n-run'), error: $('n-err'), unread: $('n-unread') },
+    tabs: $('tabs'), viewBoard: $('view-board'), viewReport: $('view-report'),
+    focus: $('focus'), focusText: $('focus-text'), focusOpen: $('focus-open'), focusClose: $('focus-close'),
+    range: $('range'), repRange: $('rep-range'), repBody: $('rep-body'), repNote: $('rep-note'), repCopy: $('rep-copy'), repFill: $('rep-fill'),
+    modal: $('modal'), modalText: $('modal-text'), modalTitle: $('modal-title'), modalClose: $('modal-close')
   };
 
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (_, k) { return o[k]; }); }
   function safe(fn) { try { var r = fn(); if (r && r.catch) r.catch(function () {}); return r; } catch (e) { return null; } }
   function statusOf(x) { return RANK[x.status] != null ? x.status : 'idle'; }
+  function errCode(e) { return String((e && (e.code || e.message)) || e || ''); }
+  function toast(msg) { if (api.ui && typeof api.ui.toast === 'function') safe(function () { return api.ui.toast(msg); }); }
 
   /* ---------- storage ---------- */
+  var hasStore = !!(api.storage && api.storage.get && api.storage.set);
   var store = {
     get: function (k) {
-      if (!(api.storage && api.storage.get)) return Promise.resolve(undefined);
+      if (!hasStore) return Promise.resolve(undefined);
       return Promise.resolve().then(function () { return api.storage.get(k, { scope: 'user' }); })
         .then(function (v) { return (v && typeof v === 'object' && 'value' in v && Object.keys(v).length <= 2) ? v.value : v; })
         .catch(function () { return undefined; });
     },
-    set: function (k, v) { if (api.storage && api.storage.set) safe(function () { return api.storage.set(k, v, { scope: 'user' }); }); }
+    set: function (k, v) { if (hasStore) safe(function () { return api.storage.set(k, v, { scope: 'user' }); }); },
+    remove: function (k) { if (api.storage && api.storage.remove) safe(function () { return api.storage.remove(k, { scope: 'user' }); }); },
+    keys: function () {
+      if (!(api.storage && api.storage.keys)) return Promise.resolve([]);
+      return Promise.resolve().then(function () { return api.storage.keys({ scope: 'user' }); })
+        .then(function (v) { v = (v && v.keys) || v; return Array.isArray(v) ? v : []; }).catch(function () { return []; });
+    }
   };
   function savePrefs() {
-    store.set('prefs', { agent: state.agent, status: state.status, groupBy: state.groupBy, collapsed: state.collapsed, bell: state.bell });
+    store.set('prefs', { agent: state.agent, status: state.status, groupBy: state.groupBy, collapsed: state.collapsed, bell: state.bell, view: state.view, range: state.range });
   }
   var sinceTimer = null;
   function saveSince() { clearTimeout(sinceTimer); sinceTimer = setTimeout(function () { store.set('since', state.since); }, 1500); }
@@ -252,12 +639,22 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = L[nodes[i].getAttribute('data-i18n')];
     els.q.placeholder = L.search; els.q.setAttribute('aria-label', L.search);
     els.agent.options[0].textContent = L.allAgents;
+    els.agent.setAttribute('aria-label', L.allAgents);
     var g = els.groupBy.options, gl = { attention: L.gAttention, folder: L.gFolder, agent: L.gAgent, none: L.gNone };
     for (var j = 0; j < g.length; j++) g[j].textContent = gl[g[j].value];
+    els.groupBy.setAttribute('aria-label', gl[els.groupBy.value] || L.gAttention);
     els.refresh.title = L.refresh; els.refresh.setAttribute('aria-label', L.refresh);
+    $('tab-board').textContent = L.tabBoard; $('tab-report').textContent = L.tabReport; els.tabs.setAttribute('aria-label', L.views);
+    var rb = els.range.querySelectorAll('button');
+    for (var r = 0; r < rb.length; r++) rb[r].textContent = L.rep[rb[r].getAttribute('data-range')];
+    els.repCopy.querySelector('span').textContent = L.rep.copy;
+    els.repFill.querySelector('span').textContent = L.rep.fill;
+    els.repNote.textContent = L.rep.note;
+    els.focusOpen.textContent = L.openIt; els.focusClose.setAttribute('aria-label', L.close); els.modalClose.setAttribute('aria-label', L.close);
     syncBell();
     els.foot.innerHTML = L.keys.map(function (k) { return '<span>' + k + '</span>'; }).join('');
-    render();
+    render(); renderFocus();
+    if (state.view === 'report') renderReport(true);
   }
   function syncBell() {
     els.bell.setAttribute('aria-pressed', String(state.bell));
@@ -281,6 +678,7 @@
     if (d > 7 * 86400000) return new Date(ms).toLocaleDateString(LOCALE, { month: 'numeric', day: 'numeric' });
     return dur(d) + L.ago;
   }
+  function clock(ms) { return new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }); }
 
   /* ---------- avatars ---------- */
   var avatarCache = {};
@@ -325,23 +723,28 @@
     if (!!a.unread !== !!b.unread) return a.unread ? -1 : 1;
     return (b.updatedAt || 0) - (a.updatedAt || 0);
   }
+  function sectionId(x, by) {
+    var s = statusOf(x);
+    if (by === 'none') return 'all';
+    if (by === 'folder') return 'f:' + (x.folder || '');
+    if (by === 'agent') return 'a:' + (x.agent || '');
+    if (state.pins[x.key]) return 'pinned';
+    if (s === 'waiting' || s === 'error') return 'attention';
+    if (s === 'running') return 'running';
+    if (x.unread) return 'unread';
+    return 'rest';
+  }
   function sectionsFor(list) {
     var by = MODE === 'quick' ? 'attention' : state.groupBy;
     var out = [], map = {};
-    function add(id, label, x, order) {
-      if (!map[id]) { map[id] = { id: id, label: label, items: [], order: order }; out.push(map[id]); }
-      map[id].items.push(x);
-    }
+    var labels = { all: [L.secAll, 0], pinned: [L.secPinned, 0], attention: [L.secAttention, 1], running: [L.secRunning, 2], unread: [L.secUnread, 3], rest: [L.secRest, 4] };
     for (var i = 0; i < list.length; i++) {
-      var x = list[i], s = statusOf(x);
-      if (by === 'none') add('all', L.secAll, x, 0);
-      else if (by === 'folder') add('f:' + (x.folder || ''), x.folder || L.noFolder, x, x.folder ? 1 : 2);
-      else if (by === 'agent') add('a:' + (x.agent || ''), x.agent || L.noAgent, x, x.agent ? 1 : 2);
-      else if (state.pins[x.key]) add('pinned', L.secPinned, x, 0);
-      else if (s === 'waiting' || s === 'error') add('attention', L.secAttention, x, 1);
-      else if (s === 'running') add('running', L.secRunning, x, 2);
-      else if (x.unread) add('unread', L.secUnread, x, 3);
-      else add('rest', L.secRest, x, 4);
+      var x = list[i], id = sectionId(x, by), lab;
+      if (id.indexOf('f:') === 0) lab = [x.folder || L.noFolder, x.folder ? 1 : 2];
+      else if (id.indexOf('a:') === 0) lab = [x.agent || L.noAgent, x.agent ? 1 : 2];
+      else lab = labels[id];
+      if (!map[id]) { map[id] = { id: id, label: lab[0], items: [], order: lab[1] }; out.push(map[id]); }
+      map[id].items.push(x);
     }
     out.sort(function (a, b) { return a.order - b.order || a.label.localeCompare(b.label, LOCALE); });
     out.forEach(function (g) { g.items.sort(cmp); });
@@ -370,35 +773,162 @@
     safe(function () { return api.ui.status(shortText, line); });
   }
 
-  /* ---------- transitions → since + toasts ---------- */
+  /* ---------- one recorder at a time ----------
+   * Only one open page (board or quick view) records the report and posts
+   * Inbox notices, so two open pages never count the same minute twice. It
+   * holds a lease in user storage ('lead') and renews it every tick; the
+   * board takes it over from the quick view, and anyone takes it once it is
+   * older than LEAD_STALE_MS. */
+  var myId = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  var lead = { on: false, catchUp: false };
+  var journal = { day: null, ready: false, dirty: false, lastAcc: 0, saveTimer: null };
+  var notices = null, inboxOff = false, inboxPauseUntil = 0, reconBusy = false;
+
+  function electLeader() {
+    if (!hasStore) { if (!lead.on) becomeLeader(true); return Promise.resolve(); }
+    return store.get('lead').then(function (l) {
+      var now = Date.now();
+      var mine = l && l.id === myId;
+      var stale = !l || typeof l !== 'object' || !l.id || now - (+l.at || 0) > LEAD_STALE_MS;
+      var take = mine || stale || (MODE === 'app' && l.mode === 'quick');
+      if (take) {
+        store.set('lead', { id: myId, mode: MODE, at: now });
+        if (!lead.on) return becomeLeader(stale && !mine);
+      } else if (lead.on) loseLeader();
+    });
+  }
+  function becomeLeader(wasFree) {
+    lead.on = true;
+    lead.catchUp = !!wasFree && prev === null;
+    var today = Core.dayKey(Date.now());
+    return Promise.all([store.get('day:' + today), store.get('notices')]).then(function (r) {
+      if (!lead.on) return;
+      journal.day = Core.normDay(r[0], today);
+      journal.ready = true; journal.lastAcc = Date.now();
+      notices = Core.normNotices(r[1], Date.now());
+      pruneDays();
+    });
+  }
+  function loseLeader() { flushDay(); lead.on = false; journal.ready = false; notices = null; }
+  function pruneDays() {
+    var cutoff = Core.dayKey(Date.now() - Core.C.KEEP_DAYS * 86400000);
+    store.keys().then(function (keys) {
+      keys.forEach(function (k) { if (typeof k === 'string' && k.indexOf('day:') === 0 && k.slice(4) < cutoff) store.remove(k); });
+    });
+  }
+  function dayFor(now) {
+    var k = Core.dayKey(now);
+    if (journal.day && journal.day.date !== k) { flushDay(); journal.day = Core.newDay(k); }
+    return journal.day;
+  }
+  function markDirty() {
+    journal.dirty = true;
+    if (!journal.saveTimer) journal.saveTimer = setTimeout(flushDay, DAY_SAVE_MS);
+  }
+  function flushDay() {
+    clearTimeout(journal.saveTimer); journal.saveTimer = null;
+    if (!journal.dirty || !journal.day) return;
+    journal.dirty = false;
+    store.set('day:' + journal.day.date, journal.day);
+  }
+
+  // Credit the time since the last observation to what was running then; note how long waiting spells are.
+  var lastMeta = {};
+  function account(now) {
+    if (!lead.on || !journal.ready || !prev) { journal.lastAcc = now; return; }
+    var dt = now - journal.lastAcc; journal.lastAcc = now;
+    var day = dayFor(now), touched = false;
+    for (var k in prev) {
+      var x = lastMeta[k]; if (!x) continue;
+      if (prev[k] === 'running' && dt > 0) { Core.addRun(day, x, dt); touched = true; }
+      else if (prev[k] === 'waiting' && state.since[k] && state.since[k].s === 'waiting') { Core.noteWait(day, x, now - state.since[k].t); touched = true; }
+    }
+    if (touched) markDirty();
+  }
+
+  /* ---------- transitions → since, toasts, report ---------- */
   var prev = null;
   function track(list) {
     var now = Date.now(), seen = {}, changed = false, events = [];
+    account(now);
+    var rec0 = lead.on && journal.ready, today = Core.dayKey(now), day = rec0 ? dayFor(now) : null, dayTouched = false;
+    var catchUp = rec0 && prev === null && lead.catchUp;
     for (var i = 0; i < list.length; i++) {
       var x = list[i], s = statusOf(x), rec = state.since[x.key];
       seen[x.key] = true;
+      if (rec0) {
+        var was;
+        if (prev !== null) was = prev[x.key] !== undefined ? prev[x.key] : null;
+        else if (catchUp && rec && x.updatedAt && Core.dayKey(x.updatedAt) === today) was = rec.s; // changed while no page was open
+        else was = s;
+        if (was !== s) {
+          if (was === 'waiting' && rec && rec.s === 'waiting') Core.noteWait(day, x, now - rec.t);
+          if (Core.transition(day, x, was, s)) dayTouched = true;
+        }
+      }
       if (!rec || rec.s !== s) {
         state.since[x.key] = { s: s, t: rec ? now : (x.updatedAt || now) };
         changed = true;
       }
       if (prev && prev[x.key] && prev[x.key] !== s) {
-        var was = prev[x.key], t = x.title || L.untitled;
+        var was2 = prev[x.key], t = x.title || L.untitled;
         if (s === 'waiting') events.push(fill(L.tWait, { t: t }));
         else if (s === 'error') events.push(fill(L.tErr, { t: t }));
-        else if (was === 'running' && s === 'idle') events.push(fill(L.tDone, { t: t }));
+        else if (was2 === 'running' && s === 'idle') events.push(fill(L.tDone, { t: t }));
       }
     }
+    if (rec0) lead.catchUp = false;
+    if (dayTouched) markDirty();
     for (var k in state.since) if (!seen[k]) { delete state.since[k]; changed = true; }
     if (changed) saveSince();
-    var p = {}; for (var j = 0; j < list.length; j++) p[list[j].key] = statusOf(list[j]);
+    var p = {}; lastMeta = {};
+    for (var j = 0; j < list.length; j++) { p[list[j].key] = statusOf(list[j]); lastMeta[list[j].key] = list[j]; }
     var first = prev === null; prev = p;
-    if (!first && MODE === 'app' && state.bell && events.length && api.ui && typeof api.ui.toast === 'function') {
+    if (!first && MODE === 'app' && state.bell && events.length) {
       var msg = events.length > 3 ? events.slice(0, 2).join('；') + (ZH ? ' 等 ' + events.length + ' 个变化' : ' and ' + (events.length - 2) + ' more') : events.join(ZH ? '；' : '; ');
-      safe(function () { return api.ui.toast(msg); });
+      toast(msg);
     }
   }
 
-  /* ---------- render ---------- */
+  /* ---------- Inbox: a session waiting on the person for over 10 minutes ---------- */
+  function inboxOk() { return !inboxOff && !!(api.inbox && typeof api.inbox.put === 'function' && typeof api.inbox.done === 'function'); }
+  function reconcile() {
+    if (!lead.on || !notices || !state.loaded || prev === null || reconBusy || !inboxOk()) return;
+    var now = Date.now();
+    notices.log = notices.log.filter(function (t) { return t > now - 3600000; });
+    var plan = Core.planNotices(state.sessions, statusOf, state.since, notices, { now: now, enabled: state.bell && now >= inboxPauseUntil });
+    if (!plan.done.length && !plan.put.length) return;
+    reconBusy = true;
+    var dirty = false, chain = Promise.resolve();
+    plan.done.forEach(function (k) {
+      chain = chain.then(function () {
+        var p = notices && notices.posted[k]; if (!p) return;
+        return Promise.resolve().then(function () { return api.inbox.done(p.k); })
+          .then(function () { delete notices.posted[k]; dirty = true; }, function (e) {
+            if (/rate/i.test(errCode(e))) return;
+            delete notices.posted[k]; dirty = true; // gone already, or not allowed: stop tracking it
+          });
+      });
+    });
+    plan.put.forEach(function (c) {
+      chain = chain.then(function () {
+        if (!notices || inboxOff || Date.now() < inboxPauseUntil) return;
+        var n = Core.noticeFor(c.x, c.spell, L.notice, clock, ZH, Date.now());
+        return Promise.resolve().then(function () { return api.inbox.put(n); })
+          .then(function () { notices.posted[c.x.key] = { k: n.key, at: Date.now(), spell: c.spell }; notices.log.push(Date.now()); dirty = true; }, function (e) {
+            var code = errCode(e);
+            if (/rate/i.test(code)) inboxPauseUntil = Date.now() + 10 * 60000;
+            else if (/grant|permission|forbidden|denied|not_allowed/i.test(code)) inboxOff = true;
+          });
+      });
+    });
+    chain.then(function () {
+      reconBusy = false;
+      if (dirty && notices) store.set('notices', notices);
+    });
+  }
+
+  /* ---------- render: board ---------- */
   function rowHtml(x) {
     var s = statusOf(x), pinned = !!state.pins[x.key];
     var since = state.since[x.key], held = since ? Date.now() - since.t : 0;
@@ -426,7 +956,7 @@
     for (var k in els.n) { els.n[k].textContent = c[k]; els.n[k].parentNode.classList.toggle('zero', !c[k]); }
     var tiles = els.stats.querySelectorAll('.stat');
     for (var t = 0; t < tiles.length; t++) tiles[t].setAttribute('aria-pressed', String(tiles[t].getAttribute('data-status') === state.status));
-    if (state.updatedAt) els.updated.textContent = L.updated + new Date(state.updatedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+    if (state.updatedAt) els.updated.textContent = L.updated + clock(state.updatedAt);
     if (state.loaded) pushStatus(c);
     if (!state.loaded) { els.list.innerHTML = '<div class="empty">' + esc(L.loading) + '</div>'; return; }
 
@@ -472,8 +1002,176 @@
     els.agent.value = state.agent;
   }
 
+  /* ---------- view switch ---------- */
+  function setView(v, focusTab) {
+    if (MODE === 'quick') v = 'board';
+    state.view = v === 'report' ? 'report' : 'board';
+    var tb = els.tabs.querySelectorAll('button');
+    for (var i = 0; i < tb.length; i++) {
+      var on = tb[i].getAttribute('data-view') === state.view;
+      tb[i].setAttribute('aria-selected', String(on)); tb[i].tabIndex = on ? 0 : -1;
+      if (on && focusTab) tb[i].focus();
+    }
+    els.viewBoard.hidden = state.view !== 'board';
+    els.viewReport.hidden = state.view !== 'report';
+    if (state.view === 'report') renderReport(true);
+  }
+  function setRange(r, focusTab) {
+    state.range = r === 'week' ? 'week' : 'today';
+    var rb = els.range.querySelectorAll('button');
+    for (var i = 0; i < rb.length; i++) {
+      var on = rb[i].getAttribute('data-range') === state.range;
+      rb[i].setAttribute('aria-selected', String(on)); rb[i].tabIndex = on ? 0 : -1;
+      if (on && focusTab) rb[i].focus();
+    }
+    renderReport(true);
+  }
+
+  /* ---------- render: report ---------- */
+  var report = { agg: null, dates: [], at: 0, seq: 0, timer: null };
+  function loadDays(dates) {
+    return Promise.all(dates.map(function (d) {
+      if (lead.on && journal.ready && journal.day && journal.day.date === d) return Promise.resolve(journal.day);
+      return store.get('day:' + d).then(function (raw) { return Core.normDay(raw, d); });
+    }));
+  }
+  function renderReport(force) {
+    if (MODE === 'quick' || state.view !== 'report') return;
+    var now = Date.now();
+    if (!force && now - report.at < 2500) {
+      clearTimeout(report.timer); report.timer = setTimeout(function () { renderReport(true); }, 2600 - (now - report.at));
+      return;
+    }
+    report.at = now;
+    var dates = state.range === 'week' ? Core.weekDays(now) : [Core.dayKey(now)];
+    var seq = ++report.seq;
+    loadDays(dates).then(function (days) {
+      if (seq !== report.seq) return;
+      var live = {}; state.sessions.forEach(function (x) { live[x.key] = statusOf(x); });
+      report.agg = Core.aggregate(days, live, { noAgent: L.noAgent, noFolder: L.noFolder });
+      report.dates = dates;
+      drawReport();
+    });
+  }
+  function rangeText(dates) {
+    var f = function (d) { return new Date(Core.parseDay(d)).toLocaleDateString(LOCALE, { month: 'short', day: 'numeric', weekday: 'short' }); };
+    return dates.length === 1 ? f(dates[0]) : f(dates[0]) + ' – ' + f(dates[dates.length - 1]);
+  }
+  function fmt(ms) { return Core.fmtDur(ms, ZH); }
+  function drawReport() {
+    var a = report.agg, R = L.rep; if (!a) return;
+    var rt = rangeText(report.dates);
+    if (report.dates.length > 1 && a.days) rt += ' · ' + fill(R.daysRec, { n: a.days });
+    els.repRange.textContent = rt;
+    var dis = !a.sessions;
+    els.repCopy.disabled = dis; els.repFill.disabled = dis;
+    if (dis) {
+      els.repBody.innerHTML = '<div class="card"><div class="empty"><b>' + esc(R.emptyT) + '</b>' + esc(R.emptyS) + '</div></div>';
+      return;
+    }
+    function tile(cls, v, lab, zero) { return '<div class="tile ' + cls + (zero ? ' zero' : '') + '"><b>' + esc(v) + '</b><span>' + esc(lab) + '</span></div>'; }
+    var h = '<div class="tiles">' +
+      tile('t-start', a.started, R.started, !a.started) + tile('t-done', a.finished, R.finished, !a.finished) +
+      tile('t-err', a.failed, R.failed, !a.failed) + tile('t-time', '≈ ' + fmt(a.runMs), R.runTime, !a.runMs) + '</div>';
+    h += '<div class="involved">' + esc(fill(R.involved, { n: a.sessions })) + '</div>';
+    function table(title, col, rows) {
+      var t = '<div class="card"><h2>' + esc(title) + '</h2><table class="t"><colgroup><col><col class="n"><col class="n"><col class="n"><col class="tm"></colgroup><thead><tr><th scope="col">' + esc(col) + '</th><th scope="col" title="' + esc(R.colSessions) + '">' + esc(R.thS) + '</th><th scope="col" title="' + esc(R.finished) + '">' + esc(R.thDone) + '</th><th scope="col" title="' + esc(R.failed) + '">' + esc(R.thFail) + '</th><th scope="col" title="' + esc(R.runTime) + '">' + esc(R.thTime) + '</th></tr></thead><tbody>';
+      rows.slice(0, 8).forEach(function (g) {
+        t += '<tr><td title="' + esc(g.name) + '">' + esc(g.name) + '</td><td>' + g.sessions + '</td><td' + (g.finished ? '' : ' class="z"') + '>' + g.finished + '</td><td' + (g.failed ? '' : ' class="z"') + '>' + g.failed + '</td><td' + (g.runMs ? '' : ' class="z"') + '>' + esc(g.runMs ? fmt(g.runMs) : '–') + '</td></tr>';
+      });
+      t += '</tbody></table>' + (rows.length > 8 ? '<div class="more-line">' + esc(fill(R.andMore, { n: rows.length - 8 })) + '</div>' : '') + '</div>';
+      return t;
+    }
+    function who(x) { return [x.agent, x.folder].filter(Boolean).join(' · '); }
+    h += '<div class="cards">' + table(R.byAgent, R.colAgent, a.agents) + table(R.byFolder, R.colFolder, a.folders);
+    h += '<div class="card"><h2>' + esc(R.longestWaits) + '</h2>';
+    if (!a.waits.length) h += '<div class="none">' + esc(R.noneWaits) + '</div>';
+    a.waits.forEach(function (w) {
+      h += '<button type="button" class="lrow" data-open="' + esc(w.key) + '" title="' + esc(w.title || R.untitled) + '"><span><span class="lt">' + esc(w.title || R.untitled) + '</span><span class="lm">' + esc(who(w) || ' ') + '</span></span>' +
+        '<span class="lv' + (w.now ? ' now' : '') + '">' + esc(fmt(w.ms)) + (w.now ? '<br>' + esc(R.stillShort) : '') + '</span></button>';
+    });
+    h += '</div><div class="card"><h2>' + esc(R.doneList) + '</h2>';
+    if (!a.done.length) h += '<div class="none">' + esc(R.noneDone) + '</div>';
+    a.done.slice(0, 6).forEach(function (x) {
+      h += '<button type="button" class="lrow" data-open="' + esc(x.key) + '" title="' + esc(x.title || R.untitled) + '"><span><span class="lt">' + esc(x.title || R.untitled) + '</span><span class="lm">' + esc(who(x) || ' ') + '</span></span>' +
+        '<span class="lv">' + (x.n > 1 ? '×' + x.n : '') + (x.runMs ? (x.n > 1 ? ' · ' : '') + '≈' + esc(fmt(x.runMs)) : '') + '</span></button>';
+    });
+    if (a.done.length > 6) h += '<div class="more-line">' + esc(fill(R.andMore, { n: a.done.length - 6 })) + '</div>';
+    h += '</div></div>';
+    els.repBody.innerHTML = h;
+  }
+  function reportMarkdown() {
+    var a = report.agg || Core.aggregate([], {}, {});
+    var R = L.rep;
+    return Core.toMarkdown(a, {
+      started: R.started, finished: R.finished, failed: R.failed, runTime: R.runTime, involved: R.involved,
+      byAgent: R.byAgent, byFolder: R.byFolder, colAgent: R.colAgent, colFolder: R.colFolder, colSessions: R.colSessions,
+      longestWaits: R.longestWaits, stillWaiting: R.stillWaiting, doneList: R.doneList, failedList: R.failedList, andMore: R.andMore,
+      mdApprox: R.mdApprox, mdEmpty: R.mdEmpty, untitled: R.untitled
+    }, { title: state.range === 'week' ? R.titleWeek : R.titleToday, range: rangeText(report.dates.length ? report.dates : [Core.dayKey(Date.now())]), zh: ZH });
+  }
+  function copyText(text) {
+    function legacy() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+    var p = (navigator.clipboard && navigator.clipboard.writeText) ? Promise.resolve().then(function () { return navigator.clipboard.writeText(text); }) : Promise.reject(new Error('no clipboard'));
+    return p.then(function () { return true; }, function () { return legacy(); });
+  }
+  function showManual(text) {
+    els.modalTitle.textContent = L.rep.manual;
+    els.modalText.value = text; els.modal.hidden = false;
+    els.modalText.focus(); els.modalText.select();
+  }
+  function hideManual() { els.modal.hidden = true; els.repCopy.focus(); }
+
+  /* ---------- focus a session (from an Inbox notice) ---------- */
+  function focusSession(key) {
+    state.focusKey = key;
+    setView('board');
+    if (!state.loaded) return; // applied after the first list
+    applyFocus();
+  }
+  function applyFocus() {
+    var key = state.focusKey; if (!key) return;
+    var x = null;
+    for (var i = 0; i < state.sessions.length; i++) if (state.sessions[i].key === key) { x = state.sessions[i]; break; }
+    if (x) {
+      if (!matches(x)) {
+        state.status = ''; state.agent = ''; state.q = ''; els.q.value = ''; els.agent.value = '';
+        savePrefs();
+      }
+      var gid = sectionId(x, state.groupBy);
+      if (state.collapsed[gid]) { state.collapsed[gid] = false; savePrefs(); }
+      render();
+      select(key, true);
+    }
+    renderFocus();
+  }
+  function renderFocus() {
+    if (MODE === 'quick' || !state.focusKey) { els.focus.hidden = true; return; }
+    var key = state.focusKey, x = null;
+    for (var i = 0; i < state.sessions.length; i++) if (state.sessions[i].key === key) { x = state.sessions[i]; break; }
+    els.focus.hidden = false;
+    if (!x) {
+      if (!state.loaded) { els.focus.hidden = true; return; }
+      els.focus.classList.add('gone'); els.focusText.textContent = L.focusGone; els.focusOpen.hidden = true;
+      return;
+    }
+    var s = statusOf(x), t = x.title || L.untitled, rc = state.since[key];
+    els.focus.classList.toggle('gone', s !== 'waiting');
+    els.focusText.textContent = s === 'waiting' ? fill(L.focusWait, { t: t, d: dur(rc ? Date.now() - rc.t : 0) }) : fill(L.focusNow, { t: t, s: L[s] });
+    els.focusText.title = els.focusText.textContent;
+    els.focusOpen.hidden = false;
+  }
+  function clearFocus() { state.focusKey = null; renderFocus(); }
+
   /* ---------- data ---------- */
-  var busy = false, again = false;
+  var busy = false, again = false, firstApplied = false;
   function refresh() {
     if (!(api.sessions && typeof api.sessions.list === 'function')) { state.loaded = true; setError(L.noApi); render(); return; }
     if (busy) { again = true; return; }
@@ -484,6 +1182,10 @@
         state.sessions = Array.isArray(data.sessions) ? data.sessions.filter(function (x) { return x && x.key; }) : [];
         state.updatedAt = Date.now(); state.loaded = true;
         setError(null); track(state.sessions); refreshAgents(); render();
+        if (!firstApplied) { firstApplied = true; if (state.focusKey) applyFocus(); }
+        renderFocus();
+        reconcile();
+        if (state.view === 'report') renderReport(false);
       }, function (e) { state.loaded = true; setError(L.readFail + ((e && (e.message || e.code)) || e)); render(); })
       .then(function () {
         busy = false; els.refresh.classList.remove('spin');
@@ -496,8 +1198,21 @@
   var poll = null;
   function startPoll() { if (!poll) poll = setInterval(function () { if (!document.hidden) refresh(); }, POLL_MS); }
   function stopPoll() { clearInterval(poll); poll = null; }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) stopPoll(); else { refresh(); startPoll(); } });
-  setInterval(function () { if (!document.hidden && state.loaded) render(); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { stopPoll(); flushDay(); } else { refresh(); startPoll(); } });
+  setInterval(function () { if (!document.hidden && state.loaded) { render(); renderFocus(); } }, 30000);
+  // The recorder's clock: keeps the lease, credits run time, and crosses the 10-minute line even when nothing changes.
+  function tick() {
+    electLeader().then(function () {
+      if (!lead.on) return;
+      account(Date.now());
+      reconcile();
+      if (state.view === 'report') renderReport(false);
+    }).catch(function () {});
+  }
+  window.addEventListener('pagehide', function () {
+    flushDay();
+    if (lead.on) store.set('lead', { id: myId, mode: MODE, at: 0 });
+  });
 
   /* ---------- actions ---------- */
   function openSession(key) {
@@ -519,16 +1234,54 @@
       if (on && scroll && rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
     }
   }
+  function tabKeys(container, attr, fn) {
+    container.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
+      var bs = Array.prototype.slice.call(container.querySelectorAll('button'));
+      var i = bs.indexOf(document.activeElement); if (i < 0) return;
+      ev.preventDefault(); ev.stopPropagation();
+      i = ev.key === 'Home' ? 0 : ev.key === 'End' ? bs.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+      fn(bs[i].getAttribute(attr), true);
+    });
+  }
 
   els.refresh.addEventListener('click', refresh);
-  els.bell.addEventListener('click', function () { state.bell = !state.bell; syncBell(); savePrefs(); });
+  els.bell.addEventListener('click', function () { state.bell = !state.bell; syncBell(); savePrefs(); toast(state.bell ? L.bellOn : L.bellOff); });
   els.stats.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('.stat'); if (!b) return;
     var v = b.getAttribute('data-status'); setStatus(state.status === v ? '' : v);
   });
+  els.tabs.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button[data-view]'); if (!b) return;
+    setView(b.getAttribute('data-view')); savePrefs();
+  });
+  tabKeys(els.tabs, 'data-view', function (v, f) { setView(v, f); savePrefs(); });
+  els.range.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button[data-range]'); if (!b) return;
+    setRange(b.getAttribute('data-range')); savePrefs();
+  });
+  tabKeys(els.range, 'data-range', function (v, f) { setRange(v, f); savePrefs(); });
+  els.repCopy.addEventListener('click', function () {
+    var md = reportMarkdown();
+    copyText(md).then(function (ok) { if (ok) toast(L.rep.copied); else showManual(md); });
+  });
+  els.repFill.addEventListener('click', function () {
+    var md = reportMarkdown();
+    if (!(api.ui && typeof api.ui.fillComposer === 'function')) { showManual(md); return; }
+    Promise.resolve().then(function () { return api.ui.fillComposer(md, { mode: 'append' }); })
+      .then(function () { toast(L.rep.filled); }, function (e) { toast(L.rep.fillFail); if (!/no_|not_found|composer/i.test(errCode(e))) showManual(md); });
+  });
+  els.repBody.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-open]');
+    if (b) openSession(b.getAttribute('data-open'));
+  });
+  els.modalClose.addEventListener('click', hideManual);
+  els.modal.addEventListener('click', function (ev) { if (ev.target === els.modal) hideManual(); });
+  els.focusOpen.addEventListener('click', function () { var k = state.focusKey; if (k) { openSession(k); clearFocus(); } });
+  els.focusClose.addEventListener('click', clearFocus);
   els.q.addEventListener('input', function () { state.q = els.q.value.trim(); render(); });
   els.agent.addEventListener('change', function () { state.agent = els.agent.value; savePrefs(); render(); });
-  els.groupBy.addEventListener('change', function () { state.groupBy = els.groupBy.value; savePrefs(); render(); });
+  els.groupBy.addEventListener('change', function () { state.groupBy = els.groupBy.value; els.groupBy.setAttribute('aria-label', els.groupBy.options[els.groupBy.selectedIndex].textContent); savePrefs(); render(); });
   els.more.addEventListener('click', function () { QUICK_MAX = 1000; render(); });
   els.list.addEventListener('click', function (ev) {
     var t = ev.target;
@@ -537,13 +1290,21 @@
     var head = t.closest && t.closest('.group-head');
     if (head) { var id = head.getAttribute('data-group'); state.collapsed[id] = !state.collapsed[id]; savePrefs(); render(); return; }
     var row = t.closest && t.closest('.row');
-    if (row) { select(row.getAttribute('data-key')); openSession(row.getAttribute('data-key')); }
+    if (row) {
+      var k = row.getAttribute('data-key');
+      select(k); openSession(k);
+      if (k === state.focusKey) clearFocus();
+    }
   });
   document.addEventListener('keydown', function (ev) {
+    if (!els.modal.hidden) { if (ev.key === 'Escape') { ev.preventDefault(); hideManual(); } return; }
+    if (ev.key === 'Escape' && state.focusKey && ev.target !== els.q) { clearFocus(); return; }
+    if (state.view !== 'board') return;
     var inInput = ev.target === els.q || ev.target.tagName === 'SELECT';
     if (ev.key === '/' && !inInput) { ev.preventDefault(); els.q.focus(); els.q.select(); return; }
     if (ev.key === 'Escape' && ev.target === els.q) { els.q.value = ''; state.q = ''; els.q.blur(); render(); return; }
     if (ev.target.tagName === 'SELECT' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.target.closest && ev.target.closest('.tabs, .focus')) return;
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
       if (!visibleKeys.length) return;
       ev.preventDefault();
@@ -553,6 +1314,7 @@
       select(visibleKeys[i], true);
     } else if (ev.key === 'Enter' && state.sel && (ev.target === document.body || ev.target.classList.contains('row'))) {
       ev.preventDefault(); openSession(state.sel);
+      if (state.sel === state.focusKey) clearFocus();
     } else if ((ev.key === 'p' || ev.key === 'P') && state.sel && !inInput && MODE === 'app') {
       togglePin(state.sel);
     }
@@ -561,6 +1323,9 @@
   /* ---------- boot ---------- */
   applyLocale();
   if (api.ui && typeof api.ui.onLocale === 'function') safe(function () { return api.ui.onLocale(applyLocale); });
+  if (MODE === 'app' && api.ui && typeof api.ui.onCommand === 'function') {
+    safe(function () { return api.ui.onCommand(function (cmd) { var k = Core.parseCommand(cmd); if (k) focusSession(k); }); });
+  }
   if (api.sessions && typeof api.sessions.watch === 'function') safe(function () { return api.sessions.watch(scheduleRefresh); });
   Promise.all([store.get('prefs'), store.get('pins'), store.get('since')]).then(function (r) {
     var p = r[0];
@@ -570,17 +1335,33 @@
       if (['attention', 'folder', 'agent', 'none'].indexOf(p.groupBy) >= 0) state.groupBy = p.groupBy;
       if (p.collapsed && typeof p.collapsed === 'object') state.collapsed = p.collapsed;
       if (typeof p.bell === 'boolean') state.bell = p.bell;
+      if (p.range === 'week' || p.range === 'today') state.range = p.range;
+      // a notice that opened the board wins over the remembered view
+      if (p.view === 'report' && !state.focusKey) state.view = 'report';
     }
-    if (MODE === 'quick') state.status = '';
+    if (MODE === 'quick') { state.status = ''; state.view = 'board'; }
     if (r[1] && typeof r[1] === 'object') state.pins = r[1];
     if (r[2] && typeof r[2] === 'object') state.since = r[2];
     els.groupBy.value = state.groupBy; syncBell();
+    setRange(state.range); setView(state.view);
+    return electLeader().catch(function () {});
+  }).then(function () {
     refresh(); if (!document.hidden) startPoll();
+    setInterval(tick, TICK_MS);
   });
   if (api.storage && typeof api.storage.watch === 'function') {
+    var watchTimer = null;
     safe(function () {
       return api.storage.watch(function () {
-        store.get('pins').then(function (v) { if (v && typeof v === 'object') { state.pins = v; render(); } });
+        clearTimeout(watchTimer);
+        watchTimer = setTimeout(function () {
+          Promise.all([store.get('pins'), store.get('prefs')]).then(function (r) {
+            if (r[0] && typeof r[0] === 'object') state.pins = r[0];
+            if (r[1] && typeof r[1].bell === 'boolean' && r[1].bell !== state.bell) { state.bell = r[1].bell; syncBell(); }
+            render();
+            if (!lead.on && state.view === 'report') renderReport(false);
+          });
+        }, 800);
       });
     });
   }

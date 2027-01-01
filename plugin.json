@@ -1,17 +1,21 @@
 {
   "name": "session-board",
-  "version": "1.1.0",
-  "description": "A read-only board of your Mira sessions: what needs you, what is running, and what finished unread — with alerts and a quick view in the Inbox head.",
+  "version": "1.2.0",
+  "description": "A board of your Mira sessions: what needs you, what is running, what finished unread — with a today / this-week work report, Inbox reminders for sessions waiting on you over 10 minutes, alerts, and a quick view in the Inbox head.",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
       "displayName": "Session Board",
       "displayNameZh": "会话看板",
+      "descriptionZh": "会话看板：一眼看清哪些会话在等你、在运行、出错或完成未读；新增「今日 / 本周」工作报告（可复制 Markdown 或填入输入框），会话等你超过 10 分钟时进收件箱提醒，点开直达。",
       "category": "productivity",
+      "icon": "pro.mira/assets/icon.png",
+      "cover": "pro.mira/assets/cover.png",
       "engines": ">=0.0.931",
       "permissions": [
         "session:read",
-        "session:activity"
+        "session:activity",
+        "inbox:post"
       ],
       "contributes": {
         "apps": [
@@ -30,7 +34,10 @@
             "title": "Sessions to handle",
             "titleZh": "待处理会话",
             "ui": "pro.mira/ui/quick.html",
-            "popover": { "width": 380, "maxHeight": 520 },
+            "popover": {
+              "width": 380,
+              "maxHeight": 520
+            },
             "status": true
           }
         ]
